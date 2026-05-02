@@ -1,0 +1,137 @@
+@model NewageLegal.Web.ViewModels.Calendar.CalendarEventFormViewModel
+@using NewageLegal.Core.Models.Calendar
+
+@{
+    bool isEdit = Model.Id.HasValue;
+    string formAction = isEdit
+        ? Url.Action("Edit", "Calendar", new { id = Model.Id })!
+        : Url.Action("Create", "Calendar")!;
+}
+
+<form id="calendarEventForm" action="@formAction" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="modal-header">
+        <h5 class="modal-title">
+            <i class="bx bx-calendar me-2"></i>
+            @(isEdit ? "Edit Event" : "New Event")
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+
+    <div class="modal-body">
+        <div class="row g-3">
+
+            <!-- Title -->
+            <div class="col-12">
+                <label class="form-label">Title <span class="text-danger">*</span></label>
+                <input asp-for="Title" class="form-control"
+                       placeholder="Event title..." />
+                <span asp-validation-for="Title" class="text-danger small"></span>
+            </div>
+
+            <!-- Event Type -->
+            <div class="col-md-6">
+                <label asp-for="EventType" class="form-label">Type</label>
+                <select asp-for="EventType" class="form-select">
+                    <option value="0">⚖️ Hearing</option>
+                    <option value="1">👥 Meeting</option>
+                    <option value="2">⏰ Deadline</option>
+                    <option value="3">🔔 Reminder</option>
+                    <option value="4">🏛️ Court Date</option>
+                    <option value="5">📅 Other</option>
+                </select>
+            </div>
+
+            <!-- Location -->
+            <div class="col-md-6">
+                <label asp-for="Location" class="form-label">Location</label>
+                <input asp-for="Location" class="form-control" placeholder="Optional" />
+            </div>
+
+            <!-- All Day toggle -->
+            <div class="col-12">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" asp-for="IsAllDay"
+                           id="allDayToggle" />
+                    <label class="form-check-label" for="allDayToggle">All Day Event</label>
+                </div>
+            </div>
+
+            <!-- Start -->
+            <div class="col-md-6">
+                <label asp-for="Start" class="form-label">Start <span class="text-danger">*</span></label>
+                <input asp-for="Start" id="startInput" class="form-control"
+                       type="datetime-local" />
+                <span asp-validation-for="Start" class="text-danger small"></span>
+            </div>
+
+            <!-- End -->
+            <div class="col-md-6" id="endField">
+                <label asp-for="End" class="form-label">End</label>
+                <input asp-for="End" class="form-control" type="datetime-local" />
+            </div>
+
+            <!-- Case -->
+            <div class="col-md-6">
+                <label asp-for="CaseId" class="form-label">Linked Case</label>
+                <select asp-for="CaseId" asp-items="Model.Cases" class="form-select">
+                    <option value="">— None —</option>
+                </select>
+            </div>
+
+            <!-- Client -->
+            <div class="col-md-6">
+                <label asp-for="ClientId" class="form-label">Linked Client</label>
+                <select asp-for="ClientId" asp-items="Model.Clients" class="form-select">
+                    <option value="">— None —</option>
+                </select>
+            </div>
+
+            <!-- Description -->
+            <div class="col-12">
+                <label asp-for="Description" class="form-label">Notes</label>
+                <textarea asp-for="Description" class="form-control" rows="2"
+                          placeholder="Optional notes..."></textarea>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal-footer d-flex justify-content-between">
+        <div>
+            @if (isEdit)
+            {
+                <button type="button" class="btn btn-outline-danger btn-sm"
+                        id="btnDeleteEvent">
+                    <i class="bx bx-trash me-1"></i> Delete
+                </button>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary"
+                    data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">
+                <i class="bx bx-save me-1"></i>
+                @(isEdit ? "Save Changes" : "Create Event")
+            </button>
+        </div>
+    </div>
+</form>
+
+<script>
+    // All-day toggle hides time part and end field
+    (function () {
+        const allDay = document.getElementById('allDayToggle');
+        const startInput = document.getElementById('startInput');
+        const endField = document.getElementById('endField');
+
+        function applyAllDay(isAllDay) {
+            startInput.type = isAllDay ? 'date' : 'datetime-local';
+            endField.style.display = isAllDay ? 'none' : '';
+        }
+
+        applyAllDay(allDay.checked);
+        allDay.addEventListener('change', function () { applyAllDay(this.checked); });
+    })();
+</script>

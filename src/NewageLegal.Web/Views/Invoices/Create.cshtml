@@ -1,0 +1,476 @@
+@model NewageLegal.Web.ViewModels.Invoices.InvoiceFormViewModel
+@using NewageLegal.Core.Models.Billing
+@{
+    ViewData["Title"] = "New Invoice";
+    decimal taxRate = ViewBag.TaxRate ?? 0m;
+    string taxLabel = ViewBag.TaxLabel ?? "VAT";
+    decimal levyRate = ViewBag.LevyRate ?? 0m;
+    string levyLabel = ViewBag.LevyLabel ?? "Levy";
+    bool levyEnabled = ViewBag.LevyEnabled ?? false;
+    var services = ViewBag.Services as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">New Invoice</h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-action="Index">Invoices</a></li>
+                <li class="breadcrumb-item active">New Invoice</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<form asp-action="Create" method="post" id="invoiceForm">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+
+        <!-- Left column -->
+        <div class="col-md-8">
+
+            <!-- Case & Type -->
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Invoice Details</h6></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Case <span class="text-danger">*</span></label>
+                            <select name="CaseId" class="form-select" id="caseSelect" required>
+                                <option value="">— Select Case —</option>
+                                @foreach (var c in Model.Cases)
+                                {
+                                    <option value="@c.Value"
+                                            selected="@(c.Value == Model.CaseId.ToString())">
+                                        @c.Text
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Invoice Type</label>
+                            <select name="InvoiceType" class="form-select" id="invoiceType">
+                                <option value="0" selected="@(Model.InvoiceType == InvoiceType.Hourly)">Hourly (Timesheet)</option>
+                                <option value="1" selected="@(Model.InvoiceType == InvoiceType.FixedPartial)">Fixed Contract Billing</option>
+                                <option value="2" selected="@(Model.InvoiceType == InvoiceType.ServiceOnly)">Services Only</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Invoice Date <span class="text-danger">*</span></label>
+                            <input type="date" name="InvoiceDate" class="form-control"
+                                   value="@Model.InvoiceDate.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Due Date</label>
+                            <input type="date" name="DueDate" class="form-control"
+                                   value="@Model.DueDate?.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timesheet Preview (Hourly) -->
+            <div id="timesheetSection" class="card mb-4"
+                 style="@(Model.InvoiceType != InvoiceType.Hourly ? "display:none" : "")">
+                <div class="card-header"><h6 class="mb-0">Approved Unbilled Time</h6></div>
+                <div class="card-body" id="timesheetPreviewBody">
+                    @if (Model.Preview?.TimesheetGroups.Any() == true)
+                    {
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Staff</th>
+                                    <th class="text-center">Time</th>
+                                    <th class="text-end">Rate</th>
+                                    <th class="text-end">Value</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var g in Model.Preview.TimesheetGroups)
+                                {
+                                    <tr>
+                                        <td class="small">@g.GrinderName</td>
+                                        <td class="text-center small">@g.TotalHours</td>
+                                        <td class="text-end small">MK @g.ChargeRate.ToString("N2")</td>
+                                        <td class="text-end small fw-medium">MK @g.TotalValue.ToString("N2")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot class="table-light">
+                                <tr>
+                                    <td colspan="3" class="fw-medium small">Total</td>
+                                    <td class="text-end fw-bold">
+                                        MK @Model.Preview.TotalPendingValue.ToString("N2")
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    }
+                    else
+                    {
+                        <p class="text-muted small mb-0">
+                            <i class="bx bx-info-circle me-1"></i>
+                            Select a case to see available approved time entries.
+                        </p>
+                    }
+                </div>
+            </div>
+
+            <!-- Fixed Contract section -->
+            <div id="fixedSection" class="card mb-4"
+                 style="@(Model.InvoiceType != InvoiceType.FixedPartial ? "display:none" : "")">
+                <div class="card-header"><h6 class="mb-0">Fixed Contract Billing</h6></div>
+                <div class="card-body">
+                    <div id="fixedContractInfo" class="alert alert-info small mb-3 d-none">
+                        <i class="bx bx-info-circle me-1"></i>
+                        <span id="fixedContractText"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Billing Amount <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            <span class="input-group-text">MK</span>
+                            <input type="number" name="FixedBillingAmount"
+                                   class="form-control" id="fixedAmount"
+                                   step="0.01" min="0"
+                                   value="@Model.FixedBillingAmount" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Disbursements -->
+            <div class="card mb-4" id="disbSection">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">Unbilled Disbursements</h6>
+                </div>
+                <div class="card-body" id="disbPreviewBody">
+                    <p class="text-muted small mb-0">
+                        <i class="bx bx-info-circle me-1"></i>
+                        Select a case to see unbilled disbursements.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Service Lines -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">Additional Service Lines</h6>
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                            id="addServiceLine">
+                        <i class="bx bx-plus me-1"></i> Add Line
+                    </button>
+                </div>
+                <div class="card-body" id="serviceLineContainer">
+                    <p class="text-muted small mb-0" id="noServiceLinesMsg">
+                        No additional service lines. Click Add Line to add one.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Notes</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Client Notes</label>
+                        <textarea name="Notes" class="form-control" rows="3"
+                                  placeholder="Visible on invoice...">@Model.Notes</textarea>
+                    </div>
+                    <div>
+                        <label class="form-label">Internal Notes</label>
+                        <textarea name="InternalNotes" class="form-control" rows="2"
+                                  placeholder="Internal only...">@Model.InternalNotes</textarea>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Right column: live preview totals -->
+        <div class="col-md-4">
+            <div class="card mb-4 position-sticky" style="top: 80px">
+                <div class="card-header"><h6 class="mb-0">Invoice Summary</h6></div>
+                <div class="card-body">
+                    <div id="clientInfo" class="mb-3 pb-3 border-bottom d-none">
+                        <div class="fw-medium small" id="previewClientName"></div>
+                        <div class="text-muted small" id="previewClientAddress"></div>
+                    </div>
+                    <dl class="row mb-0 small">
+                        <dt class="col-6 text-muted">Sub Total</dt>
+                        <dd class="col-6 text-end fw-medium" id="previewSubTotal">MK 0.00</dd>
+                        @if (levyEnabled)
+                        {
+                            <dt class="col-6 text-muted">@levyLabel (@levyRate%)</dt>
+                            <dd class="col-6 text-end" id="previewLevy">MK 0.00</dd>
+                        }
+                        @if (taxRate > 0)
+                        {
+                            <dt class="col-6 text-muted">@taxLabel (@taxRate%)</dt>
+                            <dd class="col-6 text-end" id="previewTax">MK 0.00</dd>
+                        }
+                        <dt class="col-6 fw-bold fs-6 pt-2 border-top">Total</dt>
+                        <dd class="col-6 text-end fw-bold fs-6 text-primary pt-2 border-top"
+                            id="previewTotal">MK 0.00</dd>
+                    </dl>
+                </div>
+                <div class="card-footer">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bx bx-save me-1"></i> Create Invoice
+                    </button>
+                    <a asp-action="Index" class="btn btn-outline-secondary w-100 mt-2">
+                        Cancel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- Hidden service line template -->
+<div id="serviceLineTemplate" style="display:none">
+    <div class="service-line border rounded p-3 mb-3">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small">Service</label>
+                <select class="form-select form-select-sm svc-select">
+                    <option value="">— Custom —</option>
+                    @foreach (var s in services)
+                    {
+                        <option value="@s.Value" data-price="">@s.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small">Description <span class="text-danger">*</span></label>
+                <input type="text" class="form-control form-control-sm svc-desc"
+                       placeholder="Description" />
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small">Qty</label>
+                <input type="number" class="form-control form-control-sm svc-qty"
+                       value="1" step="0.1" min="0" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Unit Price</label>
+                <input type="number" class="form-control form-control-sm svc-price"
+                       step="0.01" min="0" />
+            </div>
+            <div class="col-md-1 d-flex align-items-end">
+                <button type="button" class="btn btn-sm btn-outline-danger remove-line">
+                    <i class="bx bx-trash"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const invTaxRate = @taxRate;
+        const invTaxLabel = '@taxLabel';
+        const invLevyRate = @levyRate;
+        const invLevyEnabled = @(levyEnabled ? "true" : "false");
+        let invServiceLineIndex = 0;
+
+        // ── Case change → load preview ─────────────────────────────────────
+        document.getElementById('caseSelect').addEventListener('change', function () {
+            const caseId = this.value;
+            if (!caseId) return;
+
+            fetch(`/Invoices/GetCasePreview?caseId=${caseId}`)
+                .then(r => r.json())
+                .then(preview => {
+                    // Client info
+                    document.getElementById('previewClientName').textContent =
+                        preview.clientName;
+                    document.getElementById('previewClientAddress').textContent =
+                        preview.clientAddress || '';
+                    document.getElementById('clientInfo').classList.remove('d-none');
+
+                    // Timesheet groups
+                    const tbody = document.getElementById('timesheetPreviewBody');
+                    if (preview.timesheetGroups && preview.timesheetGroups.length > 0) {
+                        let html = `<table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr><th>Staff</th><th class="text-center">Time</th>
+                                <th class="text-end">Rate</th><th class="text-end">Value</th></tr>
+                            </thead><tbody>`;
+                        preview.timesheetGroups.forEach(g => {
+                            const hrs = Math.floor(g.totalMinutes / 60);
+                            const mins = g.totalMinutes % 60;
+                            html += `<tr>
+                                <td class="small">${g.grinderName}</td>
+                                <td class="text-center small">${hrs}h ${mins}m</td>
+                                <td class="text-end small">MK ${g.chargeRate.toFixed(2)}</td>
+                                <td class="text-end small fw-medium">MK ${g.totalValue.toFixed(2)}</td>
+                            </tr>`;
+                        });
+                        html += `</tbody><tfoot class="table-light"><tr>
+                            <td colspan="3" class="fw-medium small">Total</td>
+                            <td class="text-end fw-bold">MK ${preview.totalPendingValue.toFixed(2)}</td>
+                        </tr></tfoot></table>`;
+                        tbody.innerHTML = html;
+                    } else {
+                        tbody.innerHTML =
+                            '<p class="text-muted small mb-0"><i class="bx bx-info-circle me-1"></i>No approved unbilled time entries for this case.</p>';
+                    }
+
+                    // Fixed contract info
+                    if (preview.fixedContractAmount) {
+                        document.getElementById('fixedContractText').textContent =
+                            `Fixed contract: MK ${preview.fixedContractAmount.toFixed(2)} | ` +
+                            `Billed: MK ${preview.alreadyBilled.toFixed(2)} | ` +
+                            `Remaining: MK ${preview.remainingContract.toFixed(2)}`;
+                        document.getElementById('fixedContractInfo')
+                            .classList.remove('d-none');
+                        document.getElementById('fixedAmount').value =
+                            preview.remainingContract.toFixed(2);
+                    }
+
+                    // Disbursements
+                    const disbBody = document.getElementById('disbPreviewBody');
+                    if (preview.unbilledDisbursements &&
+                        preview.unbilledDisbursements.length > 0) {
+                        let html = '<div class="list-group list-group-flush">';
+                        preview.unbilledDisbursements.forEach(d => {
+                            html += `<div class="list-group-item d-flex
+                                justify-content-between align-items-center p-2">
+                                <div class="form-check mb-0">
+                                    <input class="form-check-input disb-check" type="checkbox"
+                                           name="DisbursementIds" value="${d.id}"
+                                           id="disb_${d.id}" checked
+                                           onchange="recalcTotals()" />
+                                    <label class="form-check-label small" for="disb_${d.id}">
+                                        ${d.description}
+                                        <span class="text-muted">(${d.incurredDate})</span>
+                                    </label>
+                                </div>
+                                <span class="fw-medium small">MK ${d.amount.toFixed(2)}</span>
+                            </div>`;
+                        });
+                        html += '</div>';
+                        disbBody.innerHTML = html;
+                    } else {
+                        disbBody.innerHTML =
+                            '<p class="text-muted small mb-0">No unbilled disbursements.</p>';
+                    }
+
+                    recalcTotals();
+                });
+        });
+
+        // ── Invoice type toggle ────────────────────────────────────────────
+        document.getElementById('invoiceType').addEventListener('change', function () {
+            const val = parseInt(this.value);
+            document.getElementById('timesheetSection').style.display =
+                val === 0 ? '' : 'none';
+            document.getElementById('fixedSection').style.display =
+                val === 1 ? '' : 'none';
+            recalcTotals();
+        });
+
+        // ── Add service line ───────────────────────────────────────────────
+        document.getElementById('addServiceLine').addEventListener('click', function () {
+            const template = document.getElementById('serviceLineTemplate').children[0];
+            const clone = template.cloneNode(true);
+            const idx = invServiceLineIndex++;
+            document.getElementById('noServiceLinesMsg')?.remove();
+
+            // Wire up name attributes
+            clone.querySelector('.svc-desc').name =
+                `ServiceLines[${idx}].Description`;
+            clone.querySelector('.svc-qty').name =
+                `ServiceLines[${idx}].Quantity`;
+            clone.querySelector('.svc-price').name =
+                `ServiceLines[${idx}].UnitPrice`;
+
+            const svcSelect = clone.querySelector('.svc-select');
+            svcSelect.name = `ServiceLines[${idx}].ServiceId`;
+
+            // Auto-fill description from service
+            svcSelect.addEventListener('change', function () {
+                const opt = this.selectedOptions[0];
+                if (opt && opt.value) {
+                    // Fetch service details
+                    const desc = clone.querySelector('.svc-desc');
+                    if (!desc.value) desc.value = opt.text;
+                }
+                recalcTotals();
+            });
+
+            clone.querySelector('.svc-qty').addEventListener('input', recalcTotals);
+            clone.querySelector('.svc-price').addEventListener('input', recalcTotals);
+
+            clone.querySelector('.remove-line').addEventListener('click', function () {
+                clone.remove();
+                recalcTotals();
+            });
+
+            document.getElementById('serviceLineContainer').appendChild(clone);
+        });
+
+        // ── Recalculate totals ─────────────────────────────────────────────
+        function recalcTotals() {
+            let subTotal = 0;
+            const invoiceType = parseInt(
+                document.getElementById('invoiceType').value);
+
+            // Timesheet value
+            if (invoiceType === 0) {
+                document.querySelectorAll('#timesheetPreviewBody tbody tr').forEach(row => {
+                    const valCell = row.querySelector('td:last-child');
+                    if (valCell) {
+                        const val = parseFloat(
+                            valCell.textContent.replace('MK', '').replace(/,/g, '').trim()) || 0;
+                        subTotal += val;
+                    }
+                });
+            }
+
+            // Fixed contract amount
+            if (invoiceType === 1) {
+                subTotal += parseFloat(
+                    document.getElementById('fixedAmount')?.value || 0) || 0;
+            }
+
+            // Service lines
+            document.querySelectorAll('.service-line').forEach(line => {
+                const qty = parseFloat(line.querySelector('.svc-qty')?.value || 0) || 0;
+                const price = parseFloat(
+                    line.querySelector('.svc-price')?.value || 0) || 0;
+                subTotal += qty * price;
+            });
+
+            // Disbursements
+            document.querySelectorAll('.disb-check:checked').forEach(cb => {
+                const row = cb.closest('.list-group-item');
+                if (row) {
+                    const amtText = row.querySelector('.fw-medium')?.textContent || '0';
+                    subTotal += parseFloat(
+                        amtText.replace('MK', '').replace(/,/g, '').trim()) || 0;
+                }
+            });
+
+            const levy = invLevyEnabled ? subTotal * (invLevyRate / 100) : 0;
+            const subWithLevy = subTotal + levy;
+            const tax = subWithLevy * (invTaxRate / 100);
+            const total = subWithLevy + tax;
+
+            document.getElementById('previewSubTotal').textContent =
+                'MK ' + subTotal.toFixed(2);
+            const levyEl = document.getElementById('previewLevy');
+            if (levyEl) levyEl.textContent = 'MK ' + levy.toFixed(2);
+            const taxEl = document.getElementById('previewTax');
+            if (taxEl) taxEl.textContent = 'MK ' + tax.toFixed(2);
+            document.getElementById('previewTotal').textContent =
+                'MK ' + total.toFixed(2);
+        }
+
+        // Trigger on page load if case pre-selected
+        if (document.getElementById('caseSelect').value) {
+            document.getElementById('caseSelect').dispatchEvent(new Event('change'));
+        }
+
+        document.getElementById('fixedAmount')?.addEventListener('input', recalcTotals);
+    </script>
+}

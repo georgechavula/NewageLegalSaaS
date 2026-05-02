@@ -1,0 +1,333 @@
+@{
+    Layout = null;
+    ViewData["Title"] = "NewageLegal — Legal Practice Management";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NewageLegal — Legal Practice Management for Africa</title>
+
+    <link rel="icon" type="image/x-icon" href="~/img/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/lib/sneat/vendor/fonts/boxicons.css" />
+    <link rel="stylesheet" href="~/lib/sneat/vendor/css/core.css" />
+    <link rel="stylesheet" href="~/lib/sneat/vendor/css/theme-default.css" />
+
+    <style>
+        :root {
+            --primary: #696cff;
+            --primary-dark: #4a4dcc;
+            --accent: #ff3e1d;
+            --text: #566a7f;
+            --heading: #32375a;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Public Sans', sans-serif; color: var(--text); background: #fff; }
+
+        /* ── Navbar ─────────────────────────────────────────── */
+        .mkt-nav {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.25rem 2.5rem;
+            position: sticky;
+            top: 0;
+            background: rgba(255,255,255,.95);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .mkt-brand { display: flex; align-items: center; gap: .5rem; text-decoration: none; }
+        .mkt-brand-name { font-size: 1.35rem; font-weight: 700; color: var(--primary); letter-spacing: -.5px; }
+        .mkt-brand-name span { color: var(--heading); font-weight: 400; }
+        .mkt-nav-links { display: flex; align-items: center; gap: 2rem; }
+        .mkt-nav-links a { color: var(--text); text-decoration: none; font-size: .9rem; font-weight: 500; transition: color .2s; }
+        .mkt-nav-links a:hover { color: var(--primary); }
+        .btn-primary-mkt {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: .55rem 1.25rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: .875rem;
+            text-decoration: none;
+            transition: background .2s, transform .1s;
+            display: inline-block;
+        }
+        .btn-primary-mkt:hover { background: var(--primary-dark); color: #fff; transform: translateY(-1px); }
+        .btn-outline-mkt {
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            background: transparent;
+            padding: .5rem 1.25rem;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: .875rem;
+            text-decoration: none;
+            transition: all .2s;
+            display: inline-block;
+        }
+        .btn-outline-mkt:hover { background: var(--primary); color: #fff; }
+
+        /* ── Hero ───────────────────────────────────────────── */
+        .hero {
+            background: linear-gradient(135deg, #f5f5ff 0%, #fafafa 60%, #fff 100%);
+            padding: 6rem 2.5rem 5rem;
+            text-align: center;
+        }
+        .hero-badge {
+            display: inline-block;
+            background: rgba(105,108,255,.1);
+            color: var(--primary);
+            font-size: .75rem;
+            font-weight: 700;
+            padding: .3rem .9rem;
+            border-radius: 20px;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            margin-bottom: 1.5rem;
+        }
+        .hero h1 {
+            font-size: clamp(2rem, 5vw, 3.25rem);
+            font-weight: 700;
+            color: var(--heading);
+            line-height: 1.2;
+            max-width: 780px;
+            margin: 0 auto 1.25rem;
+        }
+        .hero h1 span { color: var(--primary); }
+        .hero p {
+            font-size: 1.125rem;
+            color: var(--text);
+            max-width: 560px;
+            margin: 0 auto 2.5rem;
+            line-height: 1.7;
+        }
+        .hero-cta { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
+        .hero-sub {
+            margin-top: 2rem;
+            font-size: .8125rem;
+            color: #a1acb8;
+        }
+
+        /* ── Features ───────────────────────────────────────── */
+        .features { padding: 5rem 2.5rem; background: #fff; }
+        .section-label {
+            text-align: center;
+            font-size: .75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: var(--primary);
+            margin-bottom: .75rem;
+        }
+        .section-title {
+            text-align: center;
+            font-size: clamp(1.5rem, 3vw, 2rem);
+            font-weight: 700;
+            color: var(--heading);
+            margin-bottom: 3rem;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.5rem;
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        .feature-card {
+            background: #f8f8ff;
+            border: 1px solid #ebebff;
+            border-radius: 12px;
+            padding: 1.75rem;
+            transition: transform .2s, box-shadow .2s;
+        }
+        .feature-card:hover { transform: translateY(-4px); box-shadow: 0 8px 32px rgba(105,108,255,.12); }
+        .feature-icon {
+            width: 48px; height: 48px;
+            background: rgba(105,108,255,.12);
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        .feature-card h3 { font-size: 1rem; font-weight: 700; color: var(--heading); margin-bottom: .5rem; }
+        .feature-card p { font-size: .875rem; line-height: 1.6; color: var(--text); }
+
+        /* ── Org types ──────────────────────────────────────── */
+        .org-types { padding: 5rem 2.5rem; background: linear-gradient(135deg, #f5f5ff 0%, #fff 100%); }
+        .org-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        .org-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 2rem;
+            border: 2px solid transparent;
+            box-shadow: 0 2px 12px rgba(0,0,0,.06);
+            transition: border-color .2s, transform .2s;
+        }
+        .org-card:hover { border-color: var(--primary); transform: translateY(-3px); }
+        .org-card .org-icon { font-size: 2rem; margin-bottom: 1rem; }
+        .org-card h3 { font-size: 1.1rem; font-weight: 700; color: var(--heading); margin-bottom: .5rem; }
+        .org-card p { font-size: .875rem; color: var(--text); line-height: 1.6; }
+
+        /* ── CTA Banner ─────────────────────────────────────── */
+        .cta-section {
+            background: linear-gradient(90deg, #696cff 0%, #9155fd 100%);
+            color: #fff;
+            text-align: center;
+            padding: 5rem 2.5rem;
+        }
+        .cta-section h2 { font-size: clamp(1.5rem, 3vw, 2.25rem); font-weight: 700; margin-bottom: 1rem; }
+        .cta-section p { font-size: 1.0625rem; margin-bottom: 2rem; opacity: .9; }
+        .btn-white {
+            background: #fff;
+            color: var(--primary);
+            border: none;
+            padding: .75rem 2rem;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+            text-decoration: none;
+            transition: transform .15s;
+            display: inline-block;
+        }
+        .btn-white:hover { transform: translateY(-2px); color: var(--primary-dark); }
+
+        /* ── Footer ─────────────────────────────────────────── */
+        .mkt-footer {
+            background: var(--heading);
+            color: rgba(255,255,255,.6);
+            text-align: center;
+            padding: 2rem;
+            font-size: .8125rem;
+        }
+        .mkt-footer a { color: rgba(255,255,255,.8); text-decoration: none; }
+
+        @@media (max-width: 640px) {
+            .mkt-nav { padding: 1rem 1.25rem; }
+            .mkt-nav-links { display: none; }
+            .hero { padding: 4rem 1.25rem 3rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="mkt-nav">
+    <a class="mkt-brand" href="/">
+        <span class="mkt-brand-name">Newage<span>Legal</span></span>
+    </a>
+    <div class="mkt-nav-links">
+        <a href="#features">Features</a>
+        <a href="#who">Who It's For</a>
+        <a class="btn-outline-mkt" href="/Register">Start Free Trial</a>
+    </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+    <div class="hero-badge">🇲🇼 Built for Malawian Legal Practice</div>
+    <h1>Legal practice management <span>built for Africa</span></h1>
+    <p>
+        NewageLegal helps law firms, corporate legal teams, and legal aid organisations
+        manage cases, clients, timesheets, documents, and billing — all in one place.
+    </p>
+    <div class="hero-cta">
+        <a href="/Register" class="btn-primary-mkt">Start your 14-day free trial</a>
+        <a href="#features" class="btn-outline-mkt">See features</a>
+    </div>
+    <p class="hero-sub">No credit card required &nbsp;·&nbsp; 14-day trial &nbsp;·&nbsp; Cancel anytime</p>
+</section>
+
+<!-- Features -->
+<section class="features" id="features">
+    <p class="section-label">Everything you need</p>
+    <h2 class="section-title">Built for how legal teams actually work</h2>
+
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon"><i class="bx bx-briefcase"></i></div>
+            <h3>Case Management</h3>
+            <p>Track every matter from intake to resolution. Set deadlines, log notes, and monitor case status in real time.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon"><i class="bx bx-user"></i></div>
+            <h3>Client Records</h3>
+            <p>Maintain complete client profiles with contact information, case history, and document attachments.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon"><i class="bx bx-time"></i></div>
+            <h3>Timesheets &amp; Billing</h3>
+            <p>Log billable hours against cases, generate invoices in MK, and track payments — all within the system.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon"><i class="bx bx-file"></i></div>
+            <h3>Document Library</h3>
+            <p>Upload, organise, and version-control case documents with role-based access and secure storage.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon"><i class="bx bx-calendar"></i></div>
+            <h3>Calendar &amp; Tasks</h3>
+            <p>Never miss a court date or deadline. Schedule hearings, meetings, and follow-ups with automated reminders.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon"><i class="bx bx-bar-chart-alt-2"></i></div>
+            <h3>Reports &amp; Analytics</h3>
+            <p>Generate billing reports, case summaries, and performance dashboards for management review.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Who It's For -->
+<section class="org-types" id="who">
+    <p class="section-label">Three editions, one platform</p>
+    <h2 class="section-title">Pick the edition that fits your organisation</h2>
+
+    <div class="org-grid">
+        <div class="org-card">
+            <div class="org-icon">⚖️</div>
+            <h3>Law Firms</h3>
+            <p>Full billing suite — timesheets, invoicing in MK with VAT and MLS levy, disbursements, and practice management.</p>
+        </div>
+        <div class="org-card">
+            <div class="org-icon">🏢</div>
+            <h3>Corporate Legal</h3>
+            <p>Matter tracking, task management, and document control for in-house legal teams — without the billing module.</p>
+        </div>
+        <div class="org-card">
+            <div class="org-icon">🤝</div>
+            <h3>Legal Aid &amp; NGOs</h3>
+            <p>Client intake forms, GBV and family law case categorisation, referral management, and volunteer role support.</p>
+        </div>
+    </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section">
+    <h2>Ready to modernise your practice?</h2>
+    <p>Join legal teams across Malawi already using NewageLegal to work smarter.</p>
+    <a href="/Register" class="btn-white">Start your free 14-day trial →</a>
+</section>
+
+<!-- Footer -->
+<footer class="mkt-footer">
+    <p>&copy; @DateTime.Now.Year NewageLegal &nbsp;·&nbsp; Built in Malawi 🇲🇼</p>
+</footer>
+
+<script src="~/lib/sneat/vendor/libs/jquery/jquery.js"></script>
+<script src="~/lib/sneat/vendor/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+@model NewageLegal.Web.ViewModels.Clients.ClientFormViewModel
+@using NewageLegal.Core.Models.Core
+@{
+    ViewData["Title"] = "Edit Client";
+    bool isNGO = ViewBag.IsNGO == true;
+    bool isCompany = Model.ClientType == ClientType.Company;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Edit Client</h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-action="Index">Clients</a></li>
+                <li class="breadcrumb-item">
+                    <a asp-action="Detail" asp-route-id="@Model.Id">Client</a>
+                </li>
+                <li class="breadcrumb-item active">Edit</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="row g-4">
+        <div class="col-md-8">
+
+            @if (!isNGO)
+            {
+                <div class="card mb-4">
+                    <div class="card-header"><h6 class="mb-0">Client Type</h6></div>
+                    <div class="card-body">
+                        <div class="d-flex gap-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="ClientType"
+                                       value="Individual" id="typeIndividual" />
+                                <label class="form-check-label" for="typeIndividual">
+                                    <i class="bx bx-user me-1"></i> Individual
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" asp-for="ClientType"
+                                       value="Company" id="typeCompany" />
+                                <label class="form-check-label" for="typeCompany">
+                                    <i class="bx bx-buildings me-1"></i> Company
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <input type="hidden" asp-for="ClientType" value="Individual" />
+            }
+
+            <!-- Individual fields -->
+            <div class="card mb-4" id="individualFields"
+                 style="@(isCompany && !isNGO ? "display:none" : "")">
+                <div class="card-header"><h6 class="mb-0">Personal Details</h6></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="FirstName" class="form-label"></label>
+                            <input asp-for="FirstName" class="form-control" />
+                            <span asp-validation-for="FirstName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="LastName" class="form-label"></label>
+                            <input asp-for="LastName" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="RegistrationNumber" class="form-label">ID Number</label>
+                            <input asp-for="RegistrationNumber" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="TaxNumber" class="form-label"></label>
+                            <input asp-for="TaxNumber" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (!isNGO)
+            {
+                <!-- Company fields -->
+                <div class="card mb-4" id="companyFields"
+                     style="@(!isCompany ? "display:none" : "")">
+                    <div class="card-header"><h6 class="mb-0">Company Details</h6></div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label asp-for="CompanyName" class="form-label"></label>
+                                <input asp-for="CompanyName" class="form-control" />
+                                <span asp-validation-for="CompanyName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="RegistrationNumber" class="form-label">Company Reg. Number</label>
+                                <input asp-for="RegistrationNumber" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="TaxNumber" class="form-label">VAT / Tax Number</label>
+                                <input asp-for="TaxNumber" class="form-control" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Contact Details -->
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Contact Details</h6></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label"></label>
+                            <input asp-for="Email" class="form-control" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Phone" class="form-label"></label>
+                            <input asp-for="Phone" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="AlternatePhone" class="form-label"></label>
+                            <input asp-for="AlternatePhone" class="form-control" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Address -->
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Address</h6></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label asp-for="PhysicalAddress" class="form-label"></label>
+                            <textarea asp-for="PhysicalAddress" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="PostalAddress" class="form-label"></label>
+                            <textarea asp-for="PostalAddress" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Notes</h6></div>
+                <div class="card-body">
+                    <textarea asp-for="Notes" class="form-control" rows="4"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Settings</h6></div>
+                <div class="card-body">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" asp-for="IsActive" />
+                        <label class="form-check-label" asp-for="IsActive">Active Client</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bx bx-save me-1"></i> Save Changes
+                </button>
+                <a asp-action="Detail" asp-route-id="@Model.Id"
+                   class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (!isNGO)
+{
+    @section Scripts {
+        <partial name="_ValidationScriptsPartial" />
+        <script>
+            document.querySelectorAll('input[name="ClientType"]').forEach(radio => {
+                radio.addEventListener('change', function () {
+                    const isCompany = this.value === 'Company';
+                    document.getElementById('individualFields').style.display = isCompany ? 'none' : '';
+                    document.getElementById('companyFields').style.display = isCompany ? '' : 'none';
+                });
+            });
+        </script>
+    }
+}

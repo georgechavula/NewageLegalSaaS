@@ -1,0 +1,152 @@
+@model List<NewageLegal.Web.ViewModels.Clients.ClientListViewModel>
+@{
+    ViewData["Title"] = "Clients";
+    bool isNGO = ViewBag.IsNGO == true;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Clients</h4>
+        <p class="text-muted mb-0">@ViewBag.TotalCount client(s) found</p>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">
+        <i class="bx bx-plus me-1"></i> New Client
+    </a>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-@(isNGO ? "7" : "5")">
+                <label class="form-label">Search</label>
+                <input type="text" name="search" value="@ViewBag.Search"
+                       class="form-control" placeholder="Name, email or phone..." />
+            </div>
+            @if (!isNGO)
+            {
+                <div class="col-md-3">
+                    <label class="form-label">Type</label>
+                    <select name="type" class="form-select">
+                        <option value="">All Types</option>
+                        <option value="Individual" selected="@(ViewBag.Type == "Individual")">Individual</option>
+                        <option value="Company" selected="@(ViewBag.Type == "Company")">Company</option>
+                    </select>
+                </div>
+            }
+            <div class="col-md-2">
+                <label class="form-label">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All</option>
+                    <option value="active" selected="@(ViewBag.Status == "active")">Active</option>
+                    <option value="inactive" selected="@(ViewBag.Status == "inactive")">Inactive</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">Filter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Name</th>
+                    @if (!isNGO) { <th>Type</th> }
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th class="text-center">Active Cases</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="@(isNGO ? 6 : 7)" class="text-center py-5 text-muted">
+                            <i class="bx bx-user fs-2 d-block mb-2"></i>
+                            No clients found. <a asp-action="Create">Add your first client.</a>
+                        </td>
+                    </tr>
+                }
+                @foreach (var client in Model)
+                {
+                    <tr>
+                        <td>
+                            <a asp-action="Detail" asp-route-id="@client.Id"
+                               class="fw-medium text-body">
+                                @client.DisplayName
+                            </a>
+                        </td>
+                        @if (!isNGO)
+                        {
+                            <td>
+                                <span class="badge bg-label-@(client.ClientType == "Company" ? "info" : "secondary")">
+                                    @client.ClientType
+                                </span>
+                            </td>
+                        }
+                        <td>@client.Email</td>
+                        <td>@(client.Phone ?? "—")</td>
+                        <td class="text-center">
+                            @if (client.ActiveCaseCount > 0)
+                            {
+                                <span class="badge bg-label-primary">@client.ActiveCaseCount</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">0</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            @if (client.IsActive)
+                            {
+                                <span class="badge bg-label-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-label-danger">Inactive</span>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <div class="dropdown">
+                                <button class="btn btn-sm btn-icon btn-outline-secondary"
+                                        data-bs-toggle="dropdown">
+                                    <i class="bx bx-dots-vertical-rounded"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" asp-action="Detail" asp-route-id="@client.Id">
+                                            <i class="bx bx-show me-2"></i> View
+                                        </a>
+                                    </li>
+                                    <li>
+                                        <a class="dropdown-item" asp-action="Edit" asp-route-id="@client.Id">
+                                            <i class="bx bx-edit me-2"></i> Edit
+                                        </a>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <form asp-action="Delete" asp-route-id="@client.Id" method="post"
+                                              onsubmit="return confirm('Remove @Html.Raw(client.DisplayName.Replace("'", "\\'"))?')">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="dropdown-item text-danger">
+                                                <i class="bx bx-trash me-2"></i> Remove
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

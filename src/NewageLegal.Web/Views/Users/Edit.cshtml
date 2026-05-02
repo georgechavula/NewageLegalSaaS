@@ -1,0 +1,196 @@
+@model NewageLegal.Web.ViewModels.Users.EditUserViewModel
+@{
+    ViewData["Title"] = "Edit User";
+    bool isLawFirm = ViewBag.IsLawFirm == true;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Edit User</h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-action="Index">Users</a></li>
+                <li class="breadcrumb-item">
+                    <a asp-action="Detail" asp-route-id="@Model.Id">
+                        @Model.FirstName @Model.LastName
+                    </a>
+                </li>
+                <li class="breadcrumb-item active">Edit</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger mb-4">
+        <i class="bx bx-error-circle me-2"></i>
+        <strong>Please fix the following errors:</strong>
+        <ul class="mb-0 mt-2">
+            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <li>@error.ErrorMessage</li>
+            }
+        </ul>
+    </div>
+}
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+        <div class="col-md-8">
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Personal Information</h6></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label">First Name <span class="text-danger">*</span></label>
+                            <input type="text" name="FirstName" class="form-control"
+                                   value="@Model.FirstName" required />
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                            <input type="text" name="LastName" class="form-control"
+                                   value="@Model.LastName" required />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Initials</label>
+                            <input type="text" name="Initials"
+                                   class="form-control text-uppercase"
+                                   value="@Model.Initials" maxlength="4" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Email <span class="text-danger">*</span></label>
+                            <input type="email" name="Email" class="form-control"
+                                   value="@Model.Email" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Phone</label>
+                            <input type="text" name="Phone" class="form-control"
+                                   value="@Model.Phone" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Job Title</label>
+                            <input type="text" name="JobTitle" class="form-control"
+                                   value="@Model.JobTitle" />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Department</label>
+                            <input type="text" name="Department" class="form-control"
+                                   value="@Model.Department" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Role @(isLawFirm ? "& Billing" : "")</h6></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Role <span class="text-danger">*</span></label>
+                            <select name="Role" class="form-select" required>
+                                @foreach (var r in Model.AvailableRoles)
+                                {
+                                    <option value="@r.Value"
+                                            selected="@(r.Value == Model.Role)">
+                                        @r.Text
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        @if (isLawFirm)
+                        {
+                            <div class="col-md-6">
+                                <label class="form-label">Default Charge Rate (per hour)</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">MK</span>
+                                    <input type="number" name="DefaultChargeRate"
+                                           class="form-control" id="rateInput"
+                                           value="@Model.DefaultChargeRate"
+                                           step="0.01" min="0" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Weekly Budget Hours</label>
+                                <div class="input-group">
+                                    <input type="number" name="WeeklyBudgetHours"
+                                           class="form-control" id="hoursInput"
+                                           value="@Model.WeeklyBudgetHours"
+                                           step="0.5" min="0" />
+                                    <span class="input-group-text">hrs</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Weekly Budget Amount</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">MK</span>
+                                    <input type="number" name="WeeklyBudgetAmount"
+                                           class="form-control" id="amountInput"
+                                           value="@Model.WeeklyBudgetAmount"
+                                           step="0.01" min="0" />
+                                </div>
+                            </div>
+                        }
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox"
+                                       name="IsActive" value="true" id="isActive"
+                                       @(Model.IsActive ? "checked" : "") />
+                                <label class="form-check-label" for="isActive">
+                                    Account Active
+                                </label>
+                            </div>
+                            <small class="text-muted">Inactive users cannot log in.</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <p class="small text-muted mb-0">
+                        <i class="bx bx-key me-1"></i>
+                        To reset this user's password go to their
+                        <a asp-action="ResetPassword" asp-route-id="@Model.Id">
+                            Reset Password
+                        </a> page.
+                    </p>
+                </div>
+            </div>
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bx bx-save me-1"></i> Save Changes
+                </button>
+                <a asp-action="Detail" asp-route-id="@Model.Id"
+                   class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (isLawFirm)
+{
+    @section Scripts {
+        <script>
+            const hoursInput = document.getElementById('hoursInput');
+            const amountInput = document.getElementById('amountInput');
+            const rateInput = document.getElementById('rateInput');
+
+            function calcBudget() {
+                const hrs = parseFloat(hoursInput?.value) || 0;
+                const rate = parseFloat(rateInput?.value) || 0;
+                const amount = hrs * rate;
+                if (amount > 0 && amountInput)
+                    amountInput.value = amount.toFixed(2);
+            }
+
+            hoursInput?.addEventListener('input', calcBudget);
+            rateInput?.addEventListener('input', calcBudget);
+        </script>
+    }
+}

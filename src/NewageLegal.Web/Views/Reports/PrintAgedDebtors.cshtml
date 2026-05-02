@@ -1,0 +1,38 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; font-size: 12px; color: #333; padding: 20px; }
+h1 { font-size: 18px; margin-bottom: 4px; }
+h2 { font-size: 14px; color: #666; margin-bottom: 16px; font-weight: normal; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+th { background: #f0f0f0; padding: 6px 8px; text-align: left; font-size: 11px; font-weight: 700; border-bottom: 2px solid #ddd; }
+td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+tfoot td { font-weight: 700; background: #f8f8f8; border-top: 2px solid #ddd; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+@@media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<div class="no-print" style="margin-bottom:16px">
+    <button onclick="window.print()">🖨️ Print</button>
+</div>
+@model NewageLegal.Web.ViewModels.Reports.AgedDebtorsReportViewModel
+<h1>Aged Debtors Report</h1>
+<h2>As at @Model.AsAt.ToString("dd MMMM yyyy")</h2>
+<table>
+<thead><tr><th>Client</th><th class="text-center">Invoices</th><th class="text-right">Current</th><th class="text-right">1-30 Days</th><th class="text-right">31-60 Days</th><th class="text-right">60+ Days</th><th class="text-right">Total</th></tr></thead>
+<tbody>
+@foreach (var r in Model.Rows) {
+<tr><td>@r.ClientName</td><td class="text-center">@r.InvoiceCount</td><td class="text-right">@r.Current.ToString("N2")</td><td class="text-right">@r.Days30.ToString("N2")</td><td class="text-right">@r.Days60.ToString("N2")</td><td class="text-right">@r.Days90Plus.ToString("N2")</td><td class="text-right">@r.Total.ToString("N2")</td></tr>
+}
+</tbody>
+<tfoot><tr><td>Total</td><td class="text-center">@Model.Rows.Sum(r=>r.InvoiceCount)</td><td class="text-right">@Model.TotalCurrent.ToString("N2")</td><td class="text-right">@Model.Total30.ToString("N2")</td><td class="text-right">@Model.Total60.ToString("N2")</td><td class="text-right">@Model.Total90Plus.ToString("N2")</td><td class="text-right">@Model.GrandTotal.ToString("N2")</td></tr></tfoot>
+</table>
+</body></html>

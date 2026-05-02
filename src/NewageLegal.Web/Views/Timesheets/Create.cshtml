@@ -1,0 +1,328 @@
+@model NewageLegal.Web.ViewModels.Timesheets.TimesheetFormViewModel
+@{
+    ViewData["Title"] = "Log Time";
+    var selectedCaseId = Model.CaseId?.ToString() ?? "";
+    var selectedTaskId = Model.TaskId?.ToString() ?? "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Log Time</h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-action="Index">Timesheets</a></li>
+                <li class="breadcrumb-item active">Log Time</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Time Entry</h6></div>
+                <div class="card-body">
+                    <div class="row g-3">
+
+                        <!-- Type selector -->
+                        <div class="col-12">
+                            <label class="form-label">Time Type</label>
+                            <div class="d-flex gap-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio"
+                                           name="IsAdminTime" value="false" id="typeCaseTime"
+                                           @(!Model.IsAdminTime ? "checked" : "")
+                                           onchange="toggleTimeType(false)" />
+                                    <label class="form-check-label" for="typeCaseTime">
+                                        <i class="bx bx-briefcase me-1"></i> Case Time
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio"
+                                           name="IsAdminTime" value="true" id="typeAdminTime"
+                                           @(Model.IsAdminTime ? "checked" : "")
+                                           onchange="toggleTimeType(true)" />
+                                    <label class="form-check-label" for="typeAdminTime">
+                                        <i class="bx bx-building me-1"></i> Admin Time
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Case section -->
+                        <div id="caseSection"
+                             class="col-12 @(Model.IsAdminTime ? "d-none" : "")">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label">Case</label>
+                                    <select name="CaseId" class="form-select" id="caseSelect">
+                                        <option value="">— Select Case —</option>
+                                        @foreach (var c in Model.Cases)
+                                        {
+                                            <option value="@c.Value"
+                                                    selected="@(c.Value == selectedCaseId)">
+                                                @c.Text
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label">Task (optional)</label>
+                                    <select name="TaskId" class="form-select" id="taskSelect">
+                                        <option value="">— No specific task —</option>
+                                        @foreach (var t in Model.Tasks)
+                                        {
+                                            <option value="@t.Value"
+                                                    selected="@(t.Value == selectedTaskId)">
+                                                @t.Text
+                                            </option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Admin section -->
+                        <div id="adminSection"
+                             class="col-12 @(!Model.IsAdminTime ? "d-none" : "")">
+                            <label class="form-label">Admin Task (optional)</label>
+                            <select name="TaskId" class="form-select" id="adminTaskSelect">
+                                <option value="">— No specific task —</option>
+                                @foreach (var t in Model.AdminTasks)
+                                {
+                                    <option value="@t.Value"
+                                            selected="@(t.Value == selectedTaskId)">
+                                        @t.Text
+                                    </option>
+                                }
+                            </select>
+                            <div class="alert alert-info mt-3 mb-0 small">
+                                <i class="bx bx-info-circle me-1"></i>
+                                Admin time is not billable and is tracked for
+                                firm productivity only.
+                            </div>
+                        </div>
+
+                        <!-- Date & Time -->
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                Work Date <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" name="WorkDate" class="form-control"
+                                   value="@Model.WorkDate.ToString("yyyy-MM-dd")"
+                                   required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Start Time</label>
+                            <input type="time" name="StartTime" class="form-control"
+                                   id="startTime"
+                                   value="@Model.StartTime?.ToString("HH:mm")" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">End Time</label>
+                            <input type="time" name="EndTime" class="form-control"
+                                   id="endTime"
+                                   value="@Model.EndTime?.ToString("HH:mm")" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                Duration (minutes) <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" name="DurationMinutes"
+                                   class="form-control" id="durationMinutes"
+                                   value="@Model.DurationMinutes" min="1" required />
+                            <small class="text-muted" id="durationHelp"></small>
+                        </div>
+
+                        <!-- Activity -->
+                        <div class="col-12">
+                            <label class="form-label">
+                                Activity <span class="text-danger">*</span>
+                            </label>
+                            <select name="ActivityId" class="form-select" required>
+                                <option value="">— Select Activity —</option>
+                                @foreach (var a in Model.Activities)
+                                {
+                                    <option value="@a.Value"
+                                            selected="@(a.Value == Model.ActivityId.ToString())">
+                                        @a.Text
+                                    </option>
+                                }
+                            </select>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="col-12">
+                            <label class="form-label">
+                                Description <span class="text-danger">*</span>
+                            </label>
+                            <textarea name="Description" class="form-control" rows="4"
+                                      placeholder="Describe the work performed..."
+                                      required>@Model.Description</textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right column -->
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Billing</h6></div>
+                <div class="card-body">
+                    <div id="billingSection"
+                         class="@(Model.IsAdminTime ? "d-none" : "")">
+                        <div class="mb-3">
+                            <label class="form-label">Charge Rate (per hour)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">MK</span>
+                                <input type="number" name="ChargeRateApplied"
+                                       class="form-control" id="chargeRate"
+                                       value="@Model.ChargeRateApplied"
+                                       step="0.01" />
+                            </div>
+                            <small class="text-muted">
+                                Auto-populated from your case assignment.
+                            </small>
+                        </div>
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span class="small text-muted">Estimated Value</span>
+                                <span class="small fw-medium" id="estimatedValue">
+                                    MK 0.00
+                                </span>
+                            </div>
+                        </div>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox"
+                                   name="IsBillable" value="true" id="isBillable"
+                                   @(Model.IsBillable ? "checked" : "") />
+                            <label class="form-check-label" for="isBillable">
+                                Billable
+                            </label>
+                        </div>
+                        <small class="text-muted">
+                            Uncheck for non-billable time.
+                        </small>
+                    </div>
+                    <div id="adminBillingNote"
+                         class="@(!Model.IsAdminTime ? "d-none" : "")">
+                        <div class="text-muted small">
+                            <i class="bx bx-info-circle me-1"></i>
+                            Admin time is not billable.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-body">
+                    <p class="small text-muted mb-0">
+                        <i class="bx bx-info-circle me-1"></i>
+                        Entries are submitted as <strong>Pending</strong>
+                        and require manager approval before invoicing.
+                    </p>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bx bx-save me-1"></i> Log Time
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        const startInput   = document.getElementById('startTime');
+        const endInput     = document.getElementById('endTime');
+        const durationInput = document.getElementById('durationMinutes');
+        const durationHelp = document.getElementById('durationHelp');
+        const chargeRate   = document.getElementById('chargeRate');
+        const estimatedValue = document.getElementById('estimatedValue');
+
+        function calcDuration() {
+            if (startInput.value && endInput.value) {
+                const [sh, sm] = startInput.value.split(':').map(Number);
+                const [eh, em] = endInput.value.split(':').map(Number);
+                const mins = (eh * 60 + em) - (sh * 60 + sm);
+                if (mins > 0) {
+                    durationInput.value = mins;
+                    durationHelp.textContent =
+                        `${Math.floor(mins/60)}h ${mins%60}m`;
+                }
+            }
+            calcValue();
+        }
+
+        function calcValue() {
+            const mins = parseFloat(durationInput.value) || 0;
+            const rate = parseFloat(chargeRate?.value) || 0;
+            const val = (mins / 60) * rate;
+            if (estimatedValue)
+                estimatedValue.textContent = 'MK ' + val.toFixed(2);
+        }
+
+        startInput.addEventListener('change', calcDuration);
+        endInput.addEventListener('change', calcDuration);
+        durationInput.addEventListener('input', calcValue);
+        chargeRate?.addEventListener('input', calcValue);
+        calcValue();
+
+        // Load tasks when case changes
+        const caseSelect = document.getElementById('caseSelect');
+        caseSelect?.addEventListener('change', function () {
+            const caseId = this.value;
+            const taskSelect = document.getElementById('taskSelect');
+
+            if (!caseId) {
+                taskSelect.innerHTML =
+                    '<option value="">— No specific task —</option>';
+                return;
+            }
+
+            fetch(`/Timesheets/GetCaseTasks?caseId=${caseId}`)
+                .then(r => r.json())
+                .then(tasks => {
+                    taskSelect.innerHTML =
+                        '<option value="">— No specific task —</option>';
+                    tasks.forEach(t => {
+                        const opt = document.createElement('option');
+                        opt.value = t.value;
+                        opt.textContent = t.text;
+                        taskSelect.appendChild(opt);
+                    });
+                });
+
+            // Load charge rate
+            fetch(`/Timesheets/GetChargeRate?caseId=${caseId}`)
+                .then(r => r.json())
+                .then(data => {
+                    chargeRate.value = data.rate || 0;
+                    calcValue();
+                });
+        });
+
+        function toggleTimeType(isAdmin) {
+            document.getElementById('caseSection')
+                .classList.toggle('d-none', isAdmin);
+            document.getElementById('adminSection')
+                .classList.toggle('d-none', !isAdmin);
+            document.getElementById('billingSection')
+                .classList.toggle('d-none', isAdmin);
+            document.getElementById('adminBillingNote')
+                .classList.toggle('d-none', !isAdmin);
+
+            if (isAdmin) {
+                caseSelect.value = '';
+                chargeRate.value = '0';
+                estimatedValue.textContent = 'MK 0.00';
+            }
+        }
+    </script>
+}

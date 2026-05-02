@@ -1,0 +1,174 @@
+@model NewageLegal.Web.ViewModels.Reports.WeeklyBillingReportViewModel
+@{
+    ViewData["Title"] = "Weekly Billing Report";
+    var prevWeek = Model.WeekStart.AddDays(-7).ToString("yyyy-MM-dd");
+    var nextWeek = Model.WeekStart.AddDays(7).ToString("yyyy-MM-dd");
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Weekly Billing Report</h4>
+        <p class="text-muted mb-0">@Model.WeekLabel</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="WeeklyBilling" asp-route-weekStart="@prevWeek"
+           class="btn btn-outline-secondary btn-sm">
+            <i class="bx bx-chevron-left"></i> Prev Week
+        </a>
+        <a asp-action="WeeklyBilling" asp-route-weekStart="@nextWeek"
+           class="btn btn-outline-secondary btn-sm">
+            Next Week <i class="bx bx-chevron-right"></i>
+        </a>
+        <a asp-action="WeeklyBilling" asp-route-weekStart="@Model.WeekStart.ToString("yyyy-MM-dd")"
+           asp-route-export="print" target="_blank"
+           class="btn btn-outline-secondary btn-sm">
+            <i class="bx bx-printer me-1"></i> Print
+        </a>
+        <a asp-action="WeeklyBilling" asp-route-weekStart="@Model.WeekStart.ToString("yyyy-MM-dd")"
+           asp-route-export="excel" class="btn btn-success btn-sm">
+            <i class="bx bx-spreadsheet me-1"></i> Excel
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Reports</a>
+    </div>
+</div>
+
+<!-- Firm KPIs -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold">@Model.TotalActualHours.ToString("F1")h</div>
+                <div class="small text-muted">
+                    of @Model.TotalBudgetHours.ToString("F0")h budget
+                </div>
+                <div class="small @(Model.FirmPerformanceRate >= 100 ? "text-success" : "text-warning")">
+                    @Model.FirmPerformanceRate% hours performance
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold">MK @Model.TotalActualBilledValue.ToString("N2")</div>
+                <div class="small text-muted">
+                    of MK @Model.TotalBudgetAmount.ToString("N2") budget
+                </div>
+                <div class="small @(Model.FirmBillingPerformance >= 100 ? "text-success" : "text-warning")">
+                    @Model.FirmBillingPerformance% billing performance
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold text-success">
+                    MK @Model.InvoicesIssued.ToString("N2")
+                </div>
+                <div class="small text-muted">Invoices Issued</div>
+                <div class="small text-muted">@Model.InvoicePercentage% of billed</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold">@Model.Grinders.Count</div>
+                <div class="small text-muted">Active Grinders</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Grinder table -->
+<div class="card mb-4">
+    <div class="card-header"><h6 class="mb-0">Grinder Performance</h6></div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Grinder</th>
+                    <th class="text-center">Budget Hours</th>
+                    <th class="text-center">Actual Hours</th>
+                    <th class="text-center">Hours %</th>
+                    <th class="text-end">Budget Amount</th>
+                    <th class="text-end">Billed Value</th>
+                    <th class="text-center">Billing %</th>
+                    <th class="text-center">Entries</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Grinders.Any())
+                {
+                    <tr><td colspan="8" class="text-center py-5 text-muted">No grinder data for this week.</td></tr>
+                }
+                @foreach (var g in Model.Grinders)
+                {
+                    <tr>
+                        <td class="fw-medium small">@g.Name</td>
+                        <td class="text-center small">@g.BudgetHours.ToString("F0")h</td>
+                        <td class="text-center small">@g.ActualHours.ToString("F1")h</td>
+                        <td class="text-center">
+                            <span class="badge bg-label-@(g.IsGoodWeek ? "success" : "danger")">
+                                @g.HoursPerformanceRate%
+                            </span>
+                        </td>
+                        <td class="text-end small">MK @g.BudgetAmount.ToString("N2")</td>
+                        <td class="text-end small fw-medium">MK @g.ActualBilledValue.ToString("N2")</td>
+                        <td class="text-center">
+                            <span class="badge bg-label-@(g.BillingPerformanceRate >= 100 ? "success" : "warning")">
+                                @g.BillingPerformanceRate%
+                            </span>
+                        </td>
+                        <td class="text-center small">@g.EntryCount</td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.Grinders.Any())
+            {
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td>Firm Total</td>
+                        <td class="text-center small">@Model.TotalBudgetHours.ToString("F0")h</td>
+                        <td class="text-center small">@Model.TotalActualHours.ToString("F1")h</td>
+                        <td class="text-center">
+                            <span class="badge bg-label-@(Model.FirmPerformanceRate >= 100 ? "success" : "warning")">
+                                @Model.FirmPerformanceRate%
+                            </span>
+                        </td>
+                        <td class="text-end small">MK @Model.TotalBudgetAmount.ToString("N2")</td>
+                        <td class="text-end small">MK @Model.TotalActualBilledValue.ToString("N2")</td>
+                        <td class="text-center">
+                            <span class="badge bg-label-@(Model.FirmBillingPerformance >= 100 ? "success" : "warning")">
+                                @Model.FirmBillingPerformance%
+                            </span>
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+<!-- Narrative -->
+@if (Model.Grinders.Any())
+{
+    <div class="card">
+        <div class="card-header"><h6 class="mb-0">Narrative</h6></div>
+        <div class="card-body">
+            @foreach (var g in Model.Grinders)
+            {
+                <p class="small mb-2">
+                    <strong>@g.Name.Split(' ')[0]</strong>: @g.PerformanceNarrative()
+                </p>
+            }
+            <p class="small mb-0 fw-medium">
+                The Firm: This week the Firm entered a total of @Model.TotalActualHours.ToString("F1") hours
+                out of the available @Model.TotalBudgetHours.ToString("F0") hours giving the Firm
+                a performance rate of @Model.FirmPerformanceRate%.
+            </p>
+        </div>
+    </div>
+}

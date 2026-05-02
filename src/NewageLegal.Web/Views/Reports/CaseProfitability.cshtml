@@ -1,0 +1,142 @@
+@model NewageLegal.Web.ViewModels.Reports.CaseProfitabilityReportViewModel
+@{
+    ViewData["Title"] = "Case Profitability";
+    var clients = ViewBag.Clients as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+    var cases = ViewBag.Cases as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Case Profitability</h4>
+        <p class="text-muted mb-0">Time value vs billed vs collected, per case</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="CaseProfitability" asp-route-clientId="@Model.Filter.ClientId"
+           asp-route-caseId="@Model.Filter.CaseId" asp-route-export="print"
+           target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="bx bx-printer me-1"></i> Print
+        </a>
+        <a asp-action="CaseProfitability" asp-route-clientId="@Model.Filter.ClientId"
+           asp-route-caseId="@Model.Filter.CaseId" asp-route-export="excel"
+           class="btn btn-success btn-sm">
+            <i class="bx bx-spreadsheet me-1"></i> Excel
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Reports</a>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label">Client</label>
+                <select name="clientId" class="form-select">
+                    <option value="">All Clients</option>
+                    @foreach (var c in clients)
+                    {
+                        <option value="@c.Value" selected="@(Model.Filter.ClientId?.ToString() == c.Value)">@c.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Case</label>
+                <select name="caseId" class="form-select">
+                    <option value="">All Cases</option>
+                    @foreach (var c in cases)
+                    {
+                        <option value="@c.Value" selected="@(Model.Filter.CaseId?.ToString() == c.Value)">@c.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Run</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.Rows.Any())
+{
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body py-3">
+                    <div class="fs-5 fw-bold">MK @Model.TotalTimeValue.ToString("N2")</div>
+                    <div class="small text-muted">Total Time Value</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body py-3">
+                    <div class="fs-5 fw-bold text-primary">MK @Model.TotalBilled.ToString("N2")</div>
+                    <div class="small text-muted">Total Billed</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-center">
+                <div class="card-body py-3">
+                    <div class="fs-5 fw-bold text-success">MK @Model.TotalCollected.ToString("N2")</div>
+                    <div class="small text-muted">Total Collected</div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Case</th>
+                    <th>Client</th>
+                    <th>Billing</th>
+                    <th class="text-center">Hours</th>
+                    <th class="text-end">Time Value</th>
+                    <th class="text-end">Billed</th>
+                    <th class="text-end">Collected</th>
+                    <th class="text-end">Outstanding</th>
+                    <th class="text-center">Realisation</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="9" class="text-center py-5 text-muted">No data found.</td></tr>
+                }
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="Cases" asp-action="Detail"
+                               asp-route-id="@r.CaseId" class="small fw-medium">
+                                @r.CaseNumber
+                            </a>
+                            <div class="text-muted small text-truncate" style="max-width:140px">
+                                @r.CaseTitle
+                            </div>
+                        </td>
+                        <td class="small text-muted">@r.ClientName</td>
+                        <td>
+                            <span class="badge bg-label-secondary small">@r.BillingType</span>
+                        </td>
+                        <td class="text-center small">@r.TotalHours</td>
+                        <td class="text-end small">MK @r.TimeValue.ToString("N2")</td>
+                        <td class="text-end small">MK @r.TotalBilled.ToString("N2")</td>
+                        <td class="text-end small text-success">MK @r.TotalCollected.ToString("N2")</td>
+                        <td class="text-end small @(r.Outstanding > 0 ? "text-danger" : "")">
+                            MK @r.Outstanding.ToString("N2")
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-label-@(r.RealisationRate >= 90 ? "success" : r.RealisationRate >= 70 ? "warning" : "danger")">
+                                @r.RealisationRate%
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

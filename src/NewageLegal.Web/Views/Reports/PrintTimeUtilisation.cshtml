@@ -1,0 +1,38 @@
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8"/>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Arial, sans-serif; font-size: 12px; color: #333; padding: 20px; }
+h1 { font-size: 18px; margin-bottom: 4px; }
+h2 { font-size: 14px; color: #666; margin-bottom: 16px; font-weight: normal; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+th { background: #f0f0f0; padding: 6px 8px; text-align: left; font-size: 11px; font-weight: 700; border-bottom: 2px solid #ddd; }
+td { padding: 5px 8px; border-bottom: 1px solid #eee; }
+tfoot td { font-weight: 700; background: #f8f8f8; border-top: 2px solid #ddd; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+@@media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<div class="no-print" style="margin-bottom:16px">
+    <button onclick="window.print()">🖨️ Print</button>
+</div>
+@model NewageLegal.Web.ViewModels.Reports.TimeUtilisationReportViewModel
+<h1>Time Utilisation Report</h1>
+<h2>@Model.From.ToString("dd MMM yyyy") — @Model.To.ToString("dd MMM yyyy")</h2>
+<table>
+<thead><tr><th>Staff</th><th>Job Title</th><th class="text-center">Total</th><th class="text-center">Billable</th><th class="text-center">Billable %</th><th class="text-right">Value (MK)</th><th class="text-center">Entries</th></tr></thead>
+<tbody>
+@foreach (var r in Model.Rows) {
+<tr><td>@r.GrinderName</td><td>@r.JobTitle</td><td class="text-center">@r.TotalHours</td><td class="text-center">@r.BillableHours</td><td class="text-center">@r.BillablePercentage%</td><td class="text-right">@r.TotalValue.ToString("N2")</td><td class="text-center">@r.EntryCount</td></tr>
+}
+</tbody>
+<tfoot><tr><td colspan="2">Total</td><td class="text-center">@($"{Model.TotalMinutes/60}h {Model.TotalMinutes%60}m")</td><td></td><td class="text-center">@Model.BillablePercentage%</td><td class="text-right">@Model.TotalValue.ToString("N2")</td><td></td></tr></tfoot>
+</table>
+</body></html>

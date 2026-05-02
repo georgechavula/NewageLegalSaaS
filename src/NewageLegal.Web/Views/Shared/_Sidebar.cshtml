@@ -1,0 +1,140 @@
+@inject NewageLegal.Core.Abstractions.ITenantContext TenantCtx
+@using NewageLegal.Core.Enums
+
+@{
+    var currentPath = Context.Request.Path.Value ?? "";
+    var orgType = TenantCtx.IsResolved ? TenantCtx.OrgType : OrgType.LawFirm;
+
+    string ActiveClass(string path) =>
+        currentPath.StartsWith(path, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+
+<!-- MAIN -->
+<li class="menu-header small text-uppercase">
+    <span class="menu-header-text">Main</span>
+</li>
+
+<li class="menu-item @ActiveClass("/Dashboard")">
+    <a asp-controller="Dashboard" asp-action="Index" class="menu-link">
+        <i class="menu-icon icon-base bx bx-home-circle"></i>
+        <div>Dashboard</div>
+    </a>
+</li>
+
+<!-- CASE MANAGEMENT -->
+<li class="menu-header small text-uppercase">
+    <span class="menu-header-text">Case Management</span>
+</li>
+
+<li class="menu-item @ActiveClass("/Clients")">
+    <a asp-controller="Clients" asp-action="Index" class="menu-link">
+        <i class="menu-icon icon-base bx bx-user"></i>
+        <div>Clients</div>
+    </a>
+</li>
+
+<li class="menu-item @ActiveClass("/Cases")">
+    <a asp-controller="Cases" asp-action="Index" class="menu-link">
+        <i class="menu-icon icon-base bx bx-briefcase"></i>
+        <div>Cases</div>
+    </a>
+</li>
+
+<li class="menu-item @ActiveClass("/Tasks")">
+    <a asp-controller="Tasks" asp-action="Index" class="menu-link">
+        <i class="menu-icon icon-base bx bx-task"></i>
+        <div>Tasks</div>
+    </a>
+</li>
+
+<li class="menu-item @ActiveClass("/Calendar")">
+    <a asp-controller="Calendar" asp-action="Index" class="menu-link">
+        <i class="menu-icon icon-base bx bx-calendar"></i>
+        <div>Calendar</div>
+    </a>
+</li>
+
+<li class="menu-item @ActiveClass("/Documents")">
+    <a asp-controller="Documents" asp-action="Index" class="menu-link">
+        <i class="menu-icon icon-base bx bx-file"></i>
+        <div>Documents</div>
+    </a>
+</li>
+
+<!-- NGO SPECIFIC -->
+@if (orgType == OrgType.LegalAidNGO)
+{
+    <li class="menu-header small text-uppercase">
+        <span class="menu-header-text">NGO Services</span>
+    </li>
+    <li class="menu-item @ActiveClass("/Intake")">
+        <a asp-controller="Intake" asp-action="Index" class="menu-link">
+            <i class="menu-icon icon-base bx bx-clipboard"></i>
+            <div>Intake Forms</div>
+        </a>
+    </li>
+    <li class="menu-item @ActiveClass("/Referrals")">
+        <a asp-controller="Referrals" asp-action="Index" class="menu-link">
+            <i class="menu-icon icon-base bx bx-transfer"></i>
+            <div>Referrals</div>
+        </a>
+    </li>
+}
+
+<!-- LAW FIRM BILLING -->
+@if (orgType == OrgType.LawFirm)
+{
+    <li class="menu-header small text-uppercase">
+        <span class="menu-header-text">Billing</span>
+    </li>
+    <li class="menu-item @ActiveClass("/Timesheets")">
+        <a asp-controller="Timesheets" asp-action="Index" class="menu-link">
+            <i class="menu-icon icon-base bx bx-time"></i>
+            <div>Timesheets</div>
+        </a>
+    </li>
+    <li class="menu-item @ActiveClass("/Invoices")">
+        <a asp-controller="Invoices" asp-action="Index" class="menu-link">
+            <i class="menu-icon icon-base bx bx-receipt"></i>
+            <div>Invoices</div>
+        </a>
+    </li>
+    <li class="menu-item @ActiveClass("/Disbursements")">
+        <a asp-controller="Disbursements" asp-action="Index" class="menu-link">
+            <i class="menu-icon icon-base bx bx-money-withdraw"></i>
+            <div>Disbursements</div>
+        </a>
+    </li>
+    <li class="menu-item @ActiveClass("/Payments")">
+        <a asp-controller="Invoices" asp-action="Payments" class="menu-link">
+            <i class="menu-icon icon-base bx bx-money"></i>
+            <div>Payments</div>
+        </a>
+    </li>
+}
+
+<!-- ADMINISTRATION -->
+<li class="menu-header small text-uppercase">
+    <span class="menu-header-text">Administration</span>
+</li>
+
+<li class="menu-item @ActiveClass("/Reports")">
+    <a asp-controller="Reports" asp-action="Index" class="menu-link">
+        <i class="menu-icon icon-base bx bx-bar-chart-alt-2"></i>
+        <div>Reports</div>
+    </a>
+</li>
+
+<li class="menu-item @ActiveClass("/Users")">
+    <a asp-controller="Users" asp-action="Index" class="menu-link">
+        <i class="menu-icon icon-base bx bx-group"></i>
+        <div>Users</div>
+    </a>
+</li>
+
+<li class="menu-item @ActiveClass("/Settings")">
+    <a asp-controller="Settings" asp-action="Index" class="menu-link">
+        <i class="menu-icon icon-base bx bx-cog"></i>
+        <div>Settings</div>
+    </a>
+</li>

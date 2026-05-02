@@ -1,0 +1,146 @@
+@{
+    ViewData["Title"] = "Reports";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Reports</h4>
+        <p class="text-muted mb-0">Analytics and exports for billing, time and cases</p>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="avatar">
+                        <span class="avatar-initial rounded-circle bg-label-primary">
+                            <i class="bx bx-time fs-5"></i>
+                        </span>
+                    </div>
+                    <h6 class="mb-0">Time Utilisation</h6>
+                </div>
+                <p class="small text-muted mb-3">
+                    Hours logged per staff member — billable vs non-billable,
+                    approved vs pending. Export to Excel.
+                </p>
+                <a asp-action="TimeUtilisation" class="btn btn-primary btn-sm w-100">
+                    View Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="avatar">
+                        <span class="avatar-initial rounded-circle bg-label-success">
+                            <i class="bx bx-receipt fs-5"></i>
+                        </span>
+                    </div>
+                    <h6 class="mb-0">Billing Summary</h6>
+                </div>
+                <p class="small text-muted mb-3">
+                    Invoiced, collected and outstanding amounts per client
+                    for a selected period. Export to Excel.
+                </p>
+                <a asp-action="BillingSummary" class="btn btn-success btn-sm w-100">
+                    View Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="avatar">
+                        <span class="avatar-initial rounded-circle bg-label-info">
+                            <i class="bx bx-briefcase fs-5"></i>
+                        </span>
+                    </div>
+                    <h6 class="mb-0">Case Profitability</h6>
+                </div>
+                <p class="small text-muted mb-3">
+                    Time value, billed, collected and realisation rate per case.
+                    Export to Excel.
+                </p>
+                <a asp-action="CaseProfitability" class="btn btn-info btn-sm w-100">
+                    View Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="avatar">
+                        <span class="avatar-initial rounded-circle bg-label-danger">
+                            <i class="bx bx-error-circle fs-5"></i>
+                        </span>
+                    </div>
+                    <h6 class="mb-0">Aged Debtors</h6>
+                </div>
+                <p class="small text-muted mb-3">
+                    Outstanding balances aged into current, 30, 60 and 90+ day
+                    buckets. Export to Excel.
+                </p>
+                <a asp-action="AgedDebtors" class="btn btn-danger btn-sm w-100">
+                    View Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="avatar">
+                        <span class="avatar-initial rounded-circle bg-label-warning">
+                            <i class="bx bx-calendar-week fs-5"></i>
+                        </span>
+                    </div>
+                    <h6 class="mb-0">Weekly Billing Report</h6>
+                </div>
+                <p class="small text-muted mb-3">
+                    Weekly grinder performance vs budget — hours and billing.
+                    Export to Excel (formatted like the legacy report).
+                </p>
+                <a asp-action="WeeklyBilling" class="btn btn-warning btn-sm w-100">
+                    View Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="avatar">
+                        <span class="avatar-initial rounded-circle bg-label-secondary">
+                            <i class="bx bx-analyse fs-5"></i>
+                        </span>
+                    </div>
+                    <h6 class="mb-0">Case Analysis</h6>
+                </div>
+                <p class="small text-muted mb-3">
+                    Deep dive into a single case — time by grinder and activity,
+                    billable vs non-billable breakdown.
+                </p>
+                <a asp-action="CaseAnalysis" class="btn btn-secondary btn-sm w-100">
+                    View Report
+                </a>
+            </div>
+        </div>
+    </div>
+
+</div>

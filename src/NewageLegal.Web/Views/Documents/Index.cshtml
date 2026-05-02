@@ -1,0 +1,449 @@
+@model NewageLegal.Web.ViewModels.Library.LibraryIndexViewModel
+@using NewageLegal.Core.Models.Library
+@{
+    ViewData["Title"] = Model.CurrentFolderName;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">
+            <i class="bx bx-library me-2"></i>@Model.CurrentFolderName
+        </h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                @for (int i = 0; i < Model.Breadcrumbs.Count; i++)
+                {
+                    var crumb = Model.Breadcrumbs[i];
+                    var isLast = i == Model.Breadcrumbs.Count - 1;
+                    if (isLast)
+                    {
+                        <li class="breadcrumb-item active">@crumb.Name</li>
+                    }
+                    else
+                    {
+                        <li class="breadcrumb-item">
+                            <a asp-action="Index"
+                               asp-route-folderId="@crumb.FolderId"
+                               asp-route-caseId="@Model.CaseId">
+                                @crumb.Name
+                            </a>
+                        </li>
+                    }
+                }
+            </ol>
+        </nav>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <!-- Search -->
+        <form method="get" class="d-flex gap-2">
+            @if (Model.CaseId.HasValue)
+            {
+                <input type="hidden" name="caseId" value="@Model.CaseId" />
+            }
+            <div class="input-group input-group-sm">
+                <input type="text" name="search" class="form-control"
+                       placeholder="Search documents..."
+                       value="@ViewBag.Search" style="min-width:200px" />
+                <button type="submit" class="btn btn-outline-secondary">
+                    <i class="bx bx-search"></i>
+                </button>
+            </div>
+        </form>
+        @if (Model.CanCreateFolder)
+        {
+            <button class="btn btn-outline-primary btn-sm"
+                    data-bs-toggle="modal" data-bs-target="#createFolderModal">
+                <i class="bx bx-folder-plus me-1"></i> New Folder
+            </button>
+        }
+        @if (Model.CanUpload && Model.CurrentFolderId.HasValue)
+        {
+            <button class="btn btn-primary btn-sm"
+                    data-bs-toggle="modal" data-bs-target="#uploadModal">
+                <i class="bx bx-upload me-1"></i> Upload
+            </button>
+        }
+    </div>
+</div>
+
+@if (Model.CaseId.HasValue && Model.CurrentFolderId == null)
+{
+    <div class="alert alert-info small mb-4">
+        <i class="bx bx-info-circle me-1"></i>
+        Showing document library for case
+        <a asp-controller="Cases" asp-action="Detail"
+           asp-route-id="@Model.CaseId">@Model.CaseNumber</a>.
+        <a asp-action="Index" class="ms-2">View full library →</a>
+    </div>
+}
+
+<!-- Folders -->
+@if (Model.Folders.Any())
+{
+    <div class="row g-3 mb-4">
+        @foreach (var folder in Model.Folders)
+        {
+            <div class="col-md-3 col-sm-6">
+                <div class="card h-100">
+                    <div class="card-body d-flex align-items-start gap-3 p-3">
+                        <div class="flex-shrink-0">
+                            <i class="bx bxs-folder fs-2 text-warning"></i>
+                        </div>
+                        <div class="flex-grow-1 min-w-0">
+                            <a asp-action="Index"
+                               asp-route-folderId="@folder.Id"
+                               asp-route-caseId="@Model.CaseId"
+                               class="fw-medium text-body text-truncate d-block">
+                                @folder.Name
+                            </a>
+                            <div class="small text-muted">
+                                @folder.DocumentCount doc(s)
+                                @if (folder.SubFolderCount > 0)
+                                {
+                                    <span>· @folder.SubFolderCount folder(s)</span>
+                                }
+                            </div>
+                        </div>
+                        @if (Model.CanDelete)
+                        {
+                            <div class="dropdown flex-shrink-0">
+                                <button class="btn btn-sm btn-icon btn-outline-secondary"
+                                        data-bs-toggle="dropdown">
+                                    <i class="icon-base bx bx-dots-vertical-rounded"></i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    @if (User.IsInRole("SuperAdmin") || User.IsInRole("Partner") ||
+                                         User.IsInRole("Manager") || User.IsInRole("Director"))
+                                    {
+                                        <li>
+                                            <a class="dropdown-item"
+                                               asp-action="ManagePermissions"
+                                               asp-route-id="@folder.Id">
+                                                <i class="bx bx-lock me-2"></i> Permissions
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                    }
+                                    <li>
+                                        <form asp-action="DeleteFolder"
+                                              asp-route-id="@folder.Id" method="post"
+                                              onsubmit="return confirm('Delete folder @folder.Name?')">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit"
+                                                    class="dropdown-item text-danger">
+                                                <i class="bx bx-trash me-2"></i> Delete
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<!-- Documents -->
+@if (Model.Documents.Any())
+{
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h6 class="mb-0">Documents (@Model.Documents.Count)</h6>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name</th>
+                        <th>Description</th>
+                        <th>Tags</th>
+                        @if (!Model.CaseId.HasValue)
+                        {
+                            <th>Case</th>
+                        }
+                        <th class="text-center">Version</th>
+                        <th>Size</th>
+                        <th>Uploaded</th>
+                        <th>By</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var doc in Model.Documents)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="bx @doc.FileIcon fs-5 text-primary"></i>
+                                    <a asp-action="Download" asp-route-id="@doc.Id"
+                                       class="fw-medium small text-body">
+                                        @doc.FileName
+                                    </a>
+                                </div>
+                            </td>
+                            <td class="small text-muted text-truncate"
+                                style="max-width:150px">
+                                @doc.Description
+                            </td>
+                            <td>
+                                @if (doc.Tags != null)
+                                {
+                                    foreach (var tag in doc.Tags.Split(',',
+                                        StringSplitOptions.RemoveEmptyEntries))
+                                    {
+                                        <span class="badge bg-label-secondary small me-1">
+                                            @tag.Trim()
+                                        </span>
+                                    }
+                                }
+                            </td>
+                            @if (!Model.CaseId.HasValue)
+                            {
+                                <td class="small text-muted">@doc.CaseNumber</td>
+                            }
+                            <td class="text-center">
+                                @if (doc.Version > 1)
+                                {
+                                    <span class="badge bg-label-info small"
+                                          style="cursor:pointer"
+                                          onclick="showVersions('@doc.Id', '@doc.FileName')"
+                                          title="Click to view history">
+                                        v@doc.Version
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-label-secondary small">v1</span>
+                                }
+                            </td>
+                            <td class="small text-muted">@doc.FileSizeFormatted</td>
+                            <td class="small text-muted">
+                                @doc.CreatedAt.ToString("dd MMM yyyy")
+                            </td>
+                            <td class="small text-muted">@doc.CreatedBy</td>
+                            <td class="text-center">
+                                <div class="d-flex justify-content-center gap-1">
+                                    <a asp-action="Download" asp-route-id="@doc.Id"
+                                       class="btn btn-sm btn-icon btn-outline-primary"
+                                       title="Download">
+                                        <i class="icon-base bx bx-download"></i>
+                                    </a>
+                                    @if (Model.CanDelete)
+                                    {
+                                        <form asp-action="DeleteDocument"
+                                              asp-route-id="@doc.Id" method="post"
+                                              onsubmit="return confirm('Delete @doc.FileName?')">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-icon btn-outline-danger"
+                                                    title="Delete">
+                                                <i class="icon-base bx bx-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+else if (Model.CurrentFolderId.HasValue)
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bx bx-file fs-2 d-block mb-2"></i>
+            This folder is empty.
+            @if (Model.CanUpload)
+            {
+                <div class="mt-2">
+                    <button class="btn btn-sm btn-primary"
+                            data-bs-toggle="modal" data-bs-target="#uploadModal">
+                        <i class="bx bx-upload me-1"></i> Upload a document
+                    </button>
+                </div>
+            }
+        </div>
+    </div>
+}
+else if (!Model.Folders.Any())
+{
+    <div class="card">
+        <div class="card-body text-center text-muted py-5">
+            <i class="bx bx-library fs-2 d-block mb-2"></i>
+            <div>No folders found.</div>
+            @if (Model.CanCreateFolder)
+            {
+                <button class="btn btn-sm btn-primary mt-2"
+                        data-bs-toggle="modal" data-bs-target="#createFolderModal">
+                    <i class="bx bx-folder-plus me-1"></i> Create first folder
+                </button>
+            }
+        </div>
+    </div>
+}
+
+<!-- Create Folder Modal -->
+<div class="modal fade" id="createFolderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="CreateFolder" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="ParentFolderId"
+                       value="@Model.CurrentFolderId" />
+                <input type="hidden" name="CaseId" value="@Model.CaseId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">New Folder</h5>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label">
+                        Folder Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" name="Name" class="form-control"
+                           placeholder="e.g. Correspondence" required autofocus />
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        Create Folder
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="Upload" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="FolderId"
+                       value="@Model.CurrentFolderId" />
+                <input type="hidden" name="CaseId" value="@Model.CaseId" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Upload Document</h5>
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            File <span class="text-danger">*</span>
+                        </label>
+                        <input type="file" name="File" class="form-control"
+                               required id="uploadFileInput" />
+                        <small class="text-muted">
+                            Max 50 MB. Uploading a file with the same name creates
+                            a new version.
+                        </small>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description</label>
+                        <textarea name="Description" class="form-control" rows="2"
+                                  placeholder="Brief description"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Tags</label>
+                        <input type="text" name="Tags" class="form-control"
+                               placeholder="e.g. contract, signed, 2026" />
+                        <small class="text-muted">Comma-separated</small>
+                    </div>
+                    <div id="uploadProgress" class="d-none">
+                        <div class="progress">
+                            <div class="progress-bar progress-bar-striped
+                                        progress-bar-animated" style="width:100%">
+                                Uploading...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="uploadBtn">
+                        <i class="bx bx-upload me-1"></i> Upload
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Version History Modal -->
+<div class="modal fade" id="versionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="versionModalTitle">Version History</h5>
+                <button type="button" class="btn-close"
+                        data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="versionModalBody">
+                <div class="text-center py-3">
+                    <div class="spinner-border spinner-border-sm"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary"
+                        data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.querySelector('#uploadModal form')
+            ?.addEventListener('submit', function () {
+                document.getElementById('uploadProgress').classList.remove('d-none');
+                const btn = document.getElementById('uploadBtn');
+                btn.disabled = true;
+                btn.innerHTML =
+                    '<span class="spinner-border spinner-border-sm me-1"></span>Uploading...';
+            });
+
+        function showVersions(docId, fileName) {
+            document.getElementById('versionModalTitle').textContent =
+                'Version History — ' + fileName;
+            document.getElementById('versionModalBody').innerHTML =
+                '<div class="text-center py-3"><div class="spinner-border spinner-border-sm"></div></div>';
+
+            new bootstrap.Modal(
+                document.getElementById('versionModal')).show();
+
+            fetch('/Documents/Versions/' + docId)
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.versions || data.versions.length === 0) {
+                        document.getElementById('versionModalBody').innerHTML =
+                            '<p class="text-muted">No previous versions.</p>';
+                        return;
+                    }
+                    let html = '<div class="list-group list-group-flush">';
+                    data.versions.forEach(function (v) {
+                        const kb = (v.fileSizeBytes / 1024).toFixed(1);
+                        html += `<div class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <span class="fw-medium small">Version ${v.version}</span>
+                                <span class="badge bg-label-secondary small">${kb} KB</span>
+                            </div>
+                            <div class="small text-muted">
+                                ${v.uploadedAt} by ${v.uploadedBy}
+                            </div>
+                        </div>`;
+                    });
+                    html += '</div>';
+                    document.getElementById('versionModalBody').innerHTML = html;
+                });
+        }
+    </script>
+}

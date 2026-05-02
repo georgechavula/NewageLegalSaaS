@@ -1,0 +1,238 @@
+@inject NewageLegal.Core.Abstractions.ITenantContext TenantCtx
+
+<!DOCTYPE html>
+<html lang="en"
+      class="light-style layout-navbar-fixed layout-menu-fixed layout-compact customizer-hide">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0" />
+    <title>@(ViewData["Title"] != null ? ViewData["Title"] + " — " : "")@(TenantCtx.IsResolved ? TenantCtx.TenantName : "NewageLegal")</title>
+
+    <link rel="icon" type="image/x-icon" href="~/img/favicon.ico" />
+
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+
+    <!-- Sneat core 
+    <script src="~/vendor/libs/algolia/autocomplete-js.js"></script>
+    <script src="~/vendor/js/bootstrap.js"></script>
+    <script src="~/vendor/js/helpers.js"></script>
+    <script src="~/vendor/js/menu.js"></script>
+    <script src="~/vendor/js/template-customizer.js"></script>
+    <script src="~/vendor/libs/apex-charts/apexcharts.js"></script>
+    <script src="~/vendor/libs/datatables-bs5/datatables-bootstrap5.js"></script>
+    <script src="~/vendor/libs/flatpickr/flatpickr.js"></script>
+    <script src="~/vendor/libs/hammer/hammer.js"></script>
+    <script src="~/vendor/libs/highlight/highlight.js"></script>
+    <script src="~/vendor/libs/i18n/i18n.js"></script>
+    <script src="~/vendor/libs/jquery/jquery.js"></script>
+    <script src="~/vendor/libs/masonry/masonry.js"></script>
+    <script src="~/vendor/libs/moment/moment.js"></script>
+    <script src="~/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
+    <script src="~/vendor/libs/pickr/pickr.js"></script>
+    <script src="~/vendor/libs/popper/popper.js"></script>-->
+
+
+    <!-- App CSS -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link href="~/vendor/libs/pickr/pickr-themes.css" rel="stylesheet" />
+    <link href="~/vendor/libs/flatpickr/flatpickr.css" rel="stylesheet" />
+    <link href="~/vendor/libs/apex-charts/apex-charts.css" rel="stylesheet" />
+    <link href="~/vendor/css/core.css" rel="stylesheet" />
+    <link href="~/lib/sneat/css/demo.css" rel="stylesheet" />
+    <link href="~/vendor/fonts/iconify-icons.css" rel="stylesheet" />
+
+    @await RenderSectionAsync("Styles", required: false)
+
+    <style>
+        /* ── Trial banner ─────────────────────────────────────────── */
+        .trial-banner {
+            background: linear-gradient(90deg, #696cff 0%, #9155fd 100%);
+            color: #fff;
+            font-size: .8125rem;
+            font-weight: 500;
+            padding: .45rem 1rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 1040;
+        }
+        .trial-banner a { color: #fff; text-decoration: underline; }
+        .trial-banner.expiring { background: linear-gradient(90deg, #ff3e1d 0%, #ff9f43 100%); }
+
+        /* ── Sidebar tweaks ───────────────────────────────────────── */
+        .menu-item .menu-link .menu-icon i { font-size: 1.1rem; }
+        .menu-section-header {
+            padding: .375rem 1rem .25rem;
+            font-size: .6875rem;
+            font-weight: 700;
+            letter-spacing: .05em;
+            text-transform: uppercase;
+            color: #a1acb8;
+            margin-top: .5rem;
+        }
+
+        /* ── Org-type badge in sidebar ────────────────────────────── */
+        .org-type-badge {
+            display: inline-block;
+            font-size: .6rem;
+            font-weight: 700;
+            padding: .15rem .45rem;
+            border-radius: 20px;
+            background: rgba(105,108,255,.15);
+            color: #696cff;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            vertical-align: middle;
+            margin-left: .35rem;
+        }
+
+        .modal-open .trial-banner,
+        .modal-open .layout-navbar {
+            padding-right: 0 !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ── Trial Banner ─────────────────────────────────────────────────── -->
+    @if (TenantCtx.IsResolved && TenantCtx.IsInTrial)
+    {
+        string bannerClass = TenantCtx.TrialDaysRemaining <= 3 ? "trial-banner expiring" : "trial-banner";
+        <div class="@bannerClass">
+            @if (TenantCtx.TrialDaysRemaining > 0)
+            {
+                string dayWord = TenantCtx.TrialDaysRemaining == 1 ? "day" : "days";
+                <i class="bx bx-time-five me-1"></i>
+                <strong>Free Trial:</strong>
+                <span>@TenantCtx.TrialDaysRemaining @dayWord remaining.</span>
+                @if (TenantCtx.TrialDaysRemaining <= 3)
+                {
+                    <span> Upgrade now to avoid losing access.</span>
+                }
+            }
+            else
+            {
+                <i class="bx bx-error-circle me-1"></i>
+                <strong>Your trial has expired.</strong>
+                <span> Please contact support to continue using NewageLegal.</span>
+            }
+        </div>
+    }
+
+<!-- ── Layout wrapper ───────────────────────────────────────────────── -->
+<div class="layout-wrapper layout-content-navbar">
+    <div class="layout-container">
+
+        <!-- ── SIDEBAR ──────────────────────────────────────────────── -->
+        <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
+
+            <!-- Brand -->
+            <div class="app-brand demo">
+                <a href="/Dashboard" class="app-brand-link">
+                    <span class="app-brand-logo demo">
+                        <svg width="25" viewBox="0 0 25 42" version="1.1" xmlns="http://www.w3.org/2000/svg">
+                            <defs><path id="path-1" d="M0,0 L25,0 L25,42 L0,42 Z"></path></defs>
+                            <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                <g><use fill="#696cff" xlink:href="#path-1"></use>
+                                <path d="M13,14 L20,28 L13,28 L13,42 L0,28 L7,28 L7,14 L13,14 Z M13,0 L25,14 L13,14 L13,0 Z" fill="#fff" opacity="0.4"></path></g>
+                            </g>
+                        </svg>
+                    </span>
+                    <span class="app-brand-text demo menu-text fw-bolder ms-2">
+                        @(TenantCtx.IsResolved ? TenantCtx.TenantName : "NewageLegal")
+                    </span>
+                </a>
+
+                <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
+                    <i class="bx bx-chevron-left bx-sm align-middle"></i>
+                </a>
+            </div>
+
+            <div class="menu-inner-shadow"></div>
+
+            <!-- Nav items -->
+            <ul class="menu-inner py-1">
+                @await Html.PartialAsync("_Sidebar")
+            </ul>
+
+        </aside>
+        <!-- /Sidebar -->
+
+        <!-- ── LAYOUT CONTENT ────────────────────────────────────────── -->
+        <div class="layout-page">
+
+            <!-- ── NAVBAR ───────────────────────────────────────────── -->
+            @await Html.PartialAsync("_Navbar")
+
+            <!-- ── PAGE CONTENT ─────────────────────────────────────── -->
+            <div class="content-wrapper">
+                <div class="container-xxl flex-grow-1 container-p-y">
+
+                    @if (TempData["Success"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible mb-4" role="alert">
+                            <i class="bx bx-check-circle me-1"></i> @TempData["Success"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["Error"] != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible mb-4" role="alert">
+                            <i class="bx bx-error-circle me-1"></i> @TempData["Error"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+                    @if (TempData["Warning"] != null)
+                    {
+                        <div class="alert alert-warning alert-dismissible mb-4" role="alert">
+                            <i class="bx bx-info-circle me-1"></i> @TempData["Warning"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    @RenderBody()
+
+                </div>
+
+                <!-- Footer -->
+                <div class="content-footer footer bg-footer-theme">
+                    <div class="container-xxl d-flex flex-wrap justify-content-between py-2 flex-md-row flex-column">
+                        <div class="mb-2 mb-md-0">
+                            <span class="text-muted fw-bolder">
+                                @(TenantCtx.IsResolved ? TenantCtx.TenantName : "NewageLegal")
+                            </span>
+                            <span class="text-muted"> &copy; @DateTime.Now.Year. Powered by </span>
+                            <span class="fw-bolder text-muted">NewageLegal</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+            <!-- /content-wrapper -->
+
+        </div>
+        <!-- /layout-page -->
+
+    </div>
+    <!-- /layout-container -->
+
+    <div class="layout-overlay layout-menu-toggle"></div>
+</div>
+<!-- /layout-wrapper -->
+
+<!-- Core JS -->
+<script src="~/lib/sneat/vendor/libs/jquery/jquery.js"></script>
+<script src="~/lib/sneat/vendor/libs/popper/popper.js"></script>
+<script src="~/lib/sneat/vendor/js/bootstrap.js"></script>
+<script src="~/lib/sneat/vendor/libs/perfect-scrollbar/perfect-scrollbar.js"></script>
+<script src="~/lib/sneat/vendor/js/menu.js"></script>
+<script src="~/lib/sneat/js/main.js"></script>
+
+@await RenderSectionAsync("Scripts", required: false)
+
+</body>
+</html>

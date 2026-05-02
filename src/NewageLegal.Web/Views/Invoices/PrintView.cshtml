@@ -1,0 +1,331 @@
+@model NewageLegal.Web.ViewModels.Invoices.InvoiceDetailViewModel
+@using NewageLegal.Core.Models.Billing
+@{
+    Layout = null; // Standalone page — no nav/sidebar
+    string firmName = ViewBag.FirmName ?? "Law Firm";
+    string primaryColor = ViewBag.PrimaryColor ?? "#696cff";
+
+    var timeLines = Model.Lines
+        .Where(l => l.LineType == InvoiceLineType.TimesheetBatch ||
+                    l.LineType == InvoiceLineType.FixedFee).ToList();
+    var serviceLines = Model.Lines
+        .Where(l => l.LineType == InvoiceLineType.Service).ToList();
+    var disbLines = Model.Lines
+        .Where(l => l.LineType == InvoiceLineType.Disbursement).ToList();
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Invoice @Model.InvoiceNumber</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 13px;
+            color: #333;
+            line-height: 1.5;
+            background: #fff;
+        }
+        .page {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px;
+        }
+        .color-bar {
+            background: @primaryColor;
+            height: 6px;
+            margin-bottom: 32px;
+        }
+        .header-table { display: table; width: 100%; margin-bottom: 40px; }
+        .header-left  { display: table-cell; vertical-align: top; }
+        .header-right { display: table-cell; vertical-align: top; text-align: right; }
+        .invoice-title {
+            font-size: 28px;
+            font-weight: 800;
+            color: @primaryColor;
+            letter-spacing: -1px;
+        }
+        .meta-table { display: table; width: 100%; margin-bottom: 40px; }
+        .meta-cell {
+            display: table-cell;
+            vertical-align: top;
+            width: 50%;
+            background: #f8f9fa;
+            padding: 20px;
+        }
+        .meta-right {
+            padding-left: 30px;
+            border-left: 2px solid #dee2e6;
+        }
+        .section-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        .line-table { width: 100%; border-collapse: collapse; }
+        .line-table th {
+            padding: 8px;
+            text-align: left;
+            font-size: 12px;
+            color: #666;
+            font-weight: 600;
+            background: #f8f9fa;
+        }
+        .line-table th.right, .line-table td.right { text-align: right; }
+        .line-table td {
+            padding: 8px 0;
+            font-size: 13px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .totals-table { display: table; width: 100%; margin-top: 24px; }
+        .totals-spacer { display: table-cell; width: 55%; }
+        .totals-data { display: table-cell; width: 45%; }
+        .totals-data table { width: 100%; border-collapse: collapse; }
+        .totals-data td { padding: 6px 0; font-size: 13px; }
+        .totals-data td.label { color: #666; }
+        .totals-data td.amount { text-align: right; }
+        .total-row td { font-size: 15px; font-weight: 800; color: @primaryColor; padding-top: 10px; border-top: 2px solid @primaryColor; }
+        .footer-bar { background: @primaryColor; height: 4px; margin-top: 40px; }
+        .footer-text { text-align: center; font-size: 10px; color: #999; margin-top: 8px; }
+        .notes-box {
+            margin-top: 32px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 12px;
+            color: #666;
+            border-left: 3px solid @primaryColor;
+        }
+        @@media print {
+            body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="no-print" style="background:#333;color:#fff;padding:10px 20px;display:flex;justify-content:space-between;align-items:center">
+    <span>Invoice @Model.InvoiceNumber — Print Preview</span>
+    <button onclick="window.print()"
+            style="background:@primaryColor;border:none;color:#fff;padding:6px 16px;border-radius:4px;cursor:pointer">
+        🖨️ Print
+    </button>
+</div>
+
+<div class="page">
+    <div class="color-bar"></div>
+
+    <!-- Header -->
+    <div class="header-table">
+        <div class="header-left">
+            <div style="font-size:20px;font-weight:800;color:@primaryColor">@firmName</div>
+        </div>
+        <div class="header-right">
+            <div class="invoice-title">INVOICE</div>
+            <div style="font-size:14px;color:#666;margin-top:4px">@Model.InvoiceNumber</div>
+            <div style="margin-top:12px;font-size:12px">
+                <div>
+                    <span style="color:#888">Date:</span>
+                    <strong>@Model.InvoiceDate.ToString("dd MMMM yyyy")</strong>
+                </div>
+                @if (Model.DueDate.HasValue)
+                {
+                    <div style="margin-top:2px">
+                        <span style="color:#888">Due:</span>
+                        <strong style="color:@(Model.IsOverdue ? "#dc3545" : "#333")">
+                            @Model.DueDate?.ToString("dd MMMM yyyy")
+                        </strong>
+                        @if (Model.IsOverdue)
+                        {
+                            <span style="background:#dc3545;color:white;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;margin-left:6px">OVERDUE</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Bill To + Matter -->
+    <div class="meta-table">
+        <div class="meta-cell">
+            <div class="section-label">Bill To</div>
+            <div style="font-size:14px;font-weight:700">@Model.ClientName</div>
+            @if (Model.ClientAddress != null)
+            {
+                <div style="font-size:12px;color:#666;margin-top:4px">@Model.ClientAddress</div>
+            }
+            @if (Model.ClientEmail != null)
+            {
+                <div style="font-size:12px;color:#666;margin-top:2px">@Model.ClientEmail</div>
+            }
+        </div>
+        <div class="meta-cell meta-right">
+            <div class="section-label">Re: Matter</div>
+            <div style="font-size:14px;font-weight:700">@Model.CaseNumber</div>
+            <div style="font-size:12px;color:#666;margin-top:4px">@Model.CaseTitle</div>
+        </div>
+    </div>
+
+    <!-- Professional Fees -->
+    @if (timeLines.Any())
+    {
+        <div style="margin-bottom:24px">
+            <div class="section-label">Professional Fees</div>
+            <table class="line-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="right" style="width:80px">Hours</th>
+                        <th class="right" style="width:100px">Rate</th>
+                        <th class="right" style="width:110px">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in timeLines)
+                    {
+                        <tr>
+                            <td>@l.Description</td>
+                            <td class="right">
+                                @(l.LineType == InvoiceLineType.TimesheetBatch
+                                    ? l.Quantity.ToString("F2") + "h" : "—")
+                            </td>
+                            <td class="right">
+                                @(l.LineType == InvoiceLineType.TimesheetBatch
+                                    ? "MK " + l.UnitPrice.ToString("N2") : "—")
+                            </td>
+                            <td class="right" style="font-weight:600">
+                                MK @l.LineTotal.ToString("N2")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <!-- Services -->
+    @if (serviceLines.Any())
+    {
+        <div style="margin-bottom:24px">
+            <div class="section-label">Services</div>
+            <table class="line-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="right" style="width:60px">Qty</th>
+                        <th class="right" style="width:100px">Unit Price</th>
+                        <th class="right" style="width:110px">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in serviceLines)
+                    {
+                        <tr>
+                            <td>@l.Description</td>
+                            <td class="right">@l.Quantity</td>
+                            <td class="right">MK @l.UnitPrice.ToString("N2")</td>
+                            <td class="right" style="font-weight:600">
+                                MK @l.LineTotal.ToString("N2")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <!-- Disbursements -->
+    @if (disbLines.Any())
+    {
+        <div style="margin-bottom:24px">
+            <div class="section-label">Disbursements</div>
+            <table class="line-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="right" style="width:110px">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var l in disbLines)
+                    {
+                        <tr>
+                            <td>@l.Description</td>
+                            <td class="right" style="font-weight:600">
+                                MK @l.LineTotal.ToString("N2")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <!-- Totals -->
+    <div class="totals-table">
+        <div class="totals-spacer"></div>
+        <div class="totals-data">
+            <table>
+                <tr style="border-top:1px solid #dee2e6">
+                    <td class="label">Sub Total</td>
+                    <td class="amount">MK @Model.SubTotal.ToString("N2")</td>
+                </tr>
+                @if (Model.LevyEnabled && Model.LevyAmount > 0)
+                {
+                    <tr>
+                        <td class="label">@Model.LevyLabel</td>
+                        <td class="amount">MK @Model.LevyAmount.ToString("N2")</td>
+                    </tr>
+                }
+                @if (Model.TaxRate > 0)
+                {
+                    <tr>
+                        <td class="label">@Model.TaxLabel (@Model.TaxRate.ToString("G29")%)</td>
+                        <td class="amount">MK @Model.TaxAmount.ToString("N2")</td>
+                    </tr>
+                }
+                <tr class="total-row">
+                    <td>TOTAL</td>
+                    <td style="text-align:right">MK @Model.TotalAmount.ToString("N2")</td>
+                </tr>
+                @if (Model.AmountPaid > 0)
+                {
+                    <tr>
+                        <td style="color:#666;padding-top:8px">Amount Paid</td>
+                        <td style="text-align:right;color:#28a745;padding-top:8px">
+                            (MK @Model.AmountPaid.ToString("N2"))
+                        </td>
+                    </tr>
+                    <tr style="border-top:2px solid #dee2e6">
+                        <td style="font-size:14px;font-weight:700;color:#dc3545;padding-top:8px">
+                            Balance Due
+                        </td>
+                        <td style="text-align:right;font-size:14px;font-weight:700;color:#dc3545;padding-top:8px">
+                            MK @Model.BalanceDue.ToString("N2")
+                        </td>
+                    </tr>
+                }
+            </table>
+        </div>
+    </div>
+
+    @if (Model.Notes != null)
+    {
+        <div class="notes-box">@Model.Notes</div>
+    }
+
+    <div class="footer-bar"></div>
+    <div class="footer-text">
+        @firmName &bull; @Model.InvoiceNumber &bull;
+        Generated @DateTime.Today.ToString("dd MMM yyyy")
+    </div>
+</div>
+
+</body>
+</html>

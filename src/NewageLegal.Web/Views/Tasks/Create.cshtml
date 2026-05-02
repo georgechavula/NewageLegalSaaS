@@ -1,0 +1,148 @@
+@model NewageLegal.Web.ViewModels.Tasks.TaskFormViewModel
+@using NewageLegal.Core.Models.Tasks
+@{
+    ViewData["Title"] = "New Task";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">New Task</h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-action="Index">Tasks</a></li>
+                <li class="breadcrumb-item active">New Task</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+        <div class="col-md-8">
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Task Details</h6></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label">Title <span class="text-danger">*</span></label>
+                            <input asp-for="Title" class="form-control"
+                                   placeholder="What needs to be done?" />
+                            <span asp-validation-for="Title" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Scope</label>
+                            <div class="d-flex gap-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio"
+                                           asp-for="TaskScope" value="CaseTask" id="scopeCase" />
+                                    <label class="form-check-label" for="scopeCase">
+                                        <i class="bx bx-briefcase me-1"></i> Case Task
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio"
+                                           asp-for="TaskScope" value="FirmAdminTask" id="scopeAdmin" />
+                                    <label class="form-check-label" for="scopeAdmin">
+                                        <i class="bx bx-building me-1"></i> Admin Task
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-12" id="caseField"
+                             style="@(Model.TaskScope == TaskScope.FirmAdminTask ? "display:none" : "")">
+                            <label class="form-label">Case</label>
+                            <select asp-for="CaseId" asp-items="Model.Cases" class="form-select">
+                                <option value="">— Select Case (optional) —</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Description</label>
+                            <textarea asp-for="Description" class="form-control" rows="4"
+                                      placeholder="Additional details..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Assign To</h6></div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        @foreach (var user in Model.Users)
+                        {
+                            <div class="col-md-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox"
+                                           name="AssigneeIds" value="@user.Value"
+                                           id="user_@user.Value"
+                                           @(Model.AssigneeIds.Contains(Guid.Parse(user.Value)) ? "checked" : "") />
+                                    <label class="form-check-label small" for="user_@user.Value">
+                                        @user.Text
+                                    </label>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <small class="text-muted mt-2 d-block">
+                        If no assignee selected, the task will be assigned to you.
+                    </small>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Details</h6></div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Status <span class="text-danger">*</span></label>
+                        <select asp-for="TaskStatusId" asp-items="Model.TaskStatuses"
+                                class="form-select"></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Priority <span class="text-danger">*</span></label>
+                        <select asp-for="TaskPriorityId" asp-items="Model.TaskPriorities"
+                                class="form-select"></select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Due Date</label>
+                        <input asp-for="DueDate" type="datetime-local" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Estimated Time (minutes)</label>
+                        <input asp-for="EstimatedMinutes" type="number" class="form-control"
+                               placeholder="e.g. 60" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Parent Task</label>
+                        <select asp-for="ParentTaskId" asp-items="Model.ParentTasks"
+                                class="form-select">
+                            <option value="">— None —</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bx bx-save me-1"></i> Create Task
+                </button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        document.querySelectorAll('input[name="TaskScope"]').forEach(r => {
+            r.addEventListener('change', function () {
+                document.getElementById('caseField').style.display =
+                    this.value === 'FirmAdminTask' ? 'none' : '';
+            });
+        });
+    </script>
+}

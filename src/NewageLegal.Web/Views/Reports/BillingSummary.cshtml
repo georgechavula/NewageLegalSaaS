@@ -1,0 +1,162 @@
+@model NewageLegal.Web.ViewModels.Reports.BillingSummaryReportViewModel
+@{
+    ViewData["Title"] = "Billing Summary";
+    var clients = ViewBag.Clients as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Billing Summary</h4>
+        <p class="text-muted mb-0">
+            @Model.From.ToString("dd MMM yyyy") — @Model.To.ToString("dd MMM yyyy")
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="BillingSummary" asp-route-period="@Model.Filter.Period"
+           asp-route-clientId="@Model.Filter.ClientId" asp-route-export="print"
+           target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="bx bx-printer me-1"></i> Print
+        </a>
+        <a asp-action="BillingSummary" asp-route-period="@Model.Filter.Period"
+           asp-route-clientId="@Model.Filter.ClientId" asp-route-export="excel"
+           class="btn btn-success btn-sm">
+            <i class="bx bx-spreadsheet me-1"></i> Excel
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Reports</a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Period</label>
+                <select name="period" class="form-select" id="periodSelect">
+                    <option value="thismonth" selected="@(Model.Filter.Period == null || Model.Filter.Period == "thismonth")">This Month</option>
+                    <option value="lastmonth" selected="@(Model.Filter.Period == "lastmonth")">Last Month</option>
+                    <option value="thisyear" selected="@(Model.Filter.Period == "thisyear")">This Year</option>
+                    <option value="lastyear" selected="@(Model.Filter.Period == "lastyear")">Last Year</option>
+                    <option value="custom" selected="@(Model.Filter.Period == "custom")">Custom Range</option>
+                </select>
+            </div>
+            <div class="col-md-2" id="fromField" style="@(Model.Filter.Period != "custom" ? "display:none" : "")">
+                <label class="form-label">From</label>
+                <input type="date" name="from" class="form-control" value="@Model.From.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2" id="toField" style="@(Model.Filter.Period != "custom" ? "display:none" : "")">
+                <label class="form-label">To</label>
+                <input type="date" name="to" class="form-control" value="@Model.To.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Client</label>
+                <select name="clientId" class="form-select">
+                    <option value="">All Clients</option>
+                    @foreach (var c in clients)
+                    {
+                        <option value="@c.Value" selected="@(Model.Filter.ClientId?.ToString() == c.Value)">@c.Text</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Run</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold">MK @Model.TotalInvoiced.ToString("N2")</div>
+                <div class="small text-muted">Total Invoiced</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold text-success">MK @Model.TotalCollected.ToString("N2")</div>
+                <div class="small text-muted">Total Collected</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold text-danger">MK @Model.TotalOutstanding.ToString("N2")</div>
+                <div class="small text-muted">Outstanding</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Client</th>
+                    <th class="text-center">Invoices</th>
+                    <th class="text-end">Invoiced (MK)</th>
+                    <th class="text-end">Collected (MK)</th>
+                    <th class="text-end">Outstanding (MK)</th>
+                    <th class="text-center">Collection Rate</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Rows.Any())
+                {
+                    <tr><td colspan="6" class="text-center py-5 text-muted">No invoices for this period.</td></tr>
+                }
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td>
+                            <a asp-controller="Clients" asp-action="Detail"
+                               asp-route-id="@r.ClientId" class="small fw-medium">
+                                @r.ClientName
+                            </a>
+                        </td>
+                        <td class="text-center small">@r.InvoiceCount</td>
+                        <td class="text-end small fw-medium">@r.TotalInvoiced.ToString("N2")</td>
+                        <td class="text-end small text-success">@r.TotalCollected.ToString("N2")</td>
+                        <td class="text-end small @(r.TotalOutstanding > 0 ? "text-danger" : "")">
+                            @r.TotalOutstanding.ToString("N2")
+                        </td>
+                        <td class="text-center">
+                            <span class="badge bg-label-@(r.CollectionRate >= 90 ? "success" : r.CollectionRate >= 60 ? "warning" : "danger")">
+                                @r.CollectionRate%
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.Rows.Any())
+            {
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td>Total</td>
+                        <td class="text-center small">@Model.Rows.Sum(r => r.InvoiceCount)</td>
+                        <td class="text-end small">@Model.TotalInvoiced.ToString("N2")</td>
+                        <td class="text-end small text-success">@Model.TotalCollected.ToString("N2")</td>
+                        <td class="text-end small text-danger">@Model.TotalOutstanding.ToString("N2")</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('periodSelect').addEventListener('change', function () {
+            const isCustom = this.value === 'custom';
+            document.getElementById('fromField').style.display = isCustom ? '' : 'none';
+            document.getElementById('toField').style.display = isCustom ? '' : 'none';
+        });
+    </script>
+}

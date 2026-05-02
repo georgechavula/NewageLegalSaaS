@@ -1,0 +1,245 @@
+@using NewageLegal.Core.Models.Library
+@using Microsoft.AspNetCore.Mvc.Rendering
+@{
+    ViewData["Title"] = "Folder Permissions";
+    var folderName = ViewBag.FolderName as string ?? "Folder";
+    var folderId = (Guid)ViewBag.FolderId;
+    var permissions = ViewBag.Permissions as List<FolderPermission> ?? new();
+    var users = ViewBag.Users as List<SelectListItem> ?? new();
+    var availableRoles = new[]
+    {
+        "SuperAdmin", "Partner", "Manager", "Associate",
+        "Secretary", "Accounts", "Grinder",
+        "Director", "Lawyer", "Paralegal", "DataEntry", "Volunteer",
+        "Head of Legal", "Legal Counsel", "Assistant"
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Folder Permissions</h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item">
+                    <a asp-action="Index">Document Library</a>
+                </li>
+                <li class="breadcrumb-item active">
+                    @folderName — Permissions
+                </li>
+            </ol>
+        </nav>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        ← Back to Library
+    </a>
+</div>
+
+<div class="alert alert-info small mb-4">
+    <i class="bx bx-info-circle me-1"></i>
+    Managing permissions for <strong>@folderName</strong>.
+    SuperAdmin, Partners and Directors always have full access regardless of settings.
+</div>
+
+<div class="row g-4">
+
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">Current Permissions</h6></div>
+            @if (!permissions.Any())
+            {
+                <div class="card-body text-center text-muted py-5">
+                    <i class="bx bx-lock-open fs-2 d-block mb-2"></i>
+                    No explicit permissions set — folder is open to all users.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Principal</th>
+                                <th class="text-center">Type</th>
+                                <th class="text-center">Read</th>
+                                <th class="text-center">Upload</th>
+                                <th class="text-center">Delete</th>
+                                <th class="text-center">Granted</th>
+                                <th class="text-center">Remove</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var p in permissions)
+                            {
+                                <tr>
+                                    <td class="fw-medium">
+                                        @if (p.PrincipalType == PrincipalType.User)
+                                        {
+                                            <i class="bx bx-user me-1 text-primary"></i>
+                                            @(p.User != null
+                                                ? p.User.FirstName + " " + p.User.LastName
+                                                : "Unknown")
+                                        }
+                                        else
+                                        {
+                                            <i class="bx bx-group me-1 text-info"></i>
+                                            @p.RoleName
+                                        }
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-label-@(p.PrincipalType == PrincipalType.User ? "primary" : "info") small">
+                                            @p.PrincipalType
+                                        </span>
+                                    </td>
+                                    <td class="text-center">
+                                        <i class="bx @(p.CanRead ? "bx-check-circle text-success" : "bx-x-circle text-muted")"></i>
+                                    </td>
+                                    <td class="text-center">
+                                        <i class="bx @(p.CanUpload ? "bx-check-circle text-success" : "bx-x-circle text-muted")"></i>
+                                    </td>
+                                    <td class="text-center">
+                                        <i class="bx @(p.CanDelete ? "bx-check-circle text-success" : "bx-x-circle text-muted")"></i>
+                                    </td>
+                                    <td class="text-center small text-muted">
+                                        @p.GrantedAt.ToString("dd MMM yyyy")
+                                    </td>
+                                    <td class="text-center">
+                                        <form asp-action="DeletePermission" method="post"
+                                              onsubmit="return confirm('Remove this permission?')">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@p.Id" />
+                                            <input type="hidden" name="folderId"
+                                                   value="@folderId" />
+                                            <button type="submit"
+                                                    class="btn btn-sm btn-icon btn-outline-danger">
+                                                <i class="icon-base bx bx-trash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header"><h6 class="mb-0">Add Permission</h6></div>
+            <div class="card-body">
+                <form asp-action="SavePermission" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="FolderId" value="@folderId" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Grant Access To</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio"
+                                       name="PrincipalType" value="0"
+                                       id="typeUser" checked
+                                       onchange="togglePrincipal(0)" />
+                                <label class="form-check-label" for="typeUser">
+                                    <i class="bx bx-user me-1"></i> User
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio"
+                                       name="PrincipalType" value="1"
+                                       id="typeRole"
+                                       onchange="togglePrincipal(1)" />
+                                <label class="form-check-label" for="typeRole">
+                                    <i class="bx bx-group me-1"></i> Role
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3" id="userSelector">
+                        <label class="form-label">
+                            User <span class="text-danger">*</span>
+                        </label>
+                        <select name="UserId" id="userIdSelect"
+                                class="form-select" required>
+                            <option value="">— Select User —</option>
+                            @foreach (var u in users)
+                            {
+                                <option value="@u.Value">@u.Text</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-3 d-none" id="roleSelector">
+                        <label class="form-label">
+                            Role <span class="text-danger">*</span>
+                        </label>
+                        <select name="RoleName" class="form-select">
+                            <option value="">— Select Role —</option>
+                            @foreach (var role in availableRoles)
+                            {
+                                <option value="@role">@role</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label d-block mb-2">Access Level</label>
+                        <div class="d-flex flex-column gap-2">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox"
+                                       name="CanRead" value="true"
+                                       id="permCanRead" checked />
+                                <label class="form-check-label" for="permCanRead">
+                                    <i class="bx bx-show me-1 text-primary"></i>
+                                    Read — view &amp; download
+                                </label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox"
+                                       name="CanUpload" value="true"
+                                       id="permCanUpload" />
+                                <label class="form-check-label" for="permCanUpload">
+                                    <i class="bx bx-upload me-1 text-success"></i>
+                                    Upload — add files
+                                </label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox"
+                                       name="CanDelete" value="true"
+                                       id="permCanDelete" />
+                                <label class="form-check-label" for="permCanDelete">
+                                    <i class="bx bx-trash me-1 text-danger"></i>
+                                    Delete — remove files
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="bx bx-save me-1"></i> Save Permission
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function togglePrincipal(type) {
+            const userSel = document.getElementById('userSelector');
+            const roleSel = document.getElementById('roleSelector');
+            const userInput = document.getElementById('userIdSelect');
+            if (type === 0) {
+                userSel.classList.remove('d-none');
+                roleSel.classList.add('d-none');
+                userInput.required = true;
+            } else {
+                userSel.classList.add('d-none');
+                roleSel.classList.remove('d-none');
+                userInput.required = false;
+            }
+        }
+    </script>
+}

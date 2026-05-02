@@ -1,0 +1,111 @@
+@model NewageLegal.Web.ViewModels.Disbursements.DisbursementFormViewModel
+@using NewageLegal.Web.ViewModels.Disbursements
+@{
+    ViewData["Title"] = "Edit Disbursement";
+    var selectedCaseId = Model.CaseId.ToString();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Edit Disbursement</h4>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-action="Index">Disbursements</a></li>
+                <li class="breadcrumb-item active">Edit</li>
+            </ol>
+        </nav>
+    </div>
+</div>
+
+<form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+    @Html.AntiForgeryToken()
+    <div class="row g-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header"><h6 class="mb-0">Disbursement Details</h6></div>
+                <div class="card-body">
+                    <div class="row g-3">
+                        <!-- Case is locked on edit -->
+                        <div class="col-12">
+                            <label class="form-label">Case</label>
+                            <select name="CaseId" class="form-select" disabled>
+                                @foreach (var c in Model.Cases)
+                                {
+                                    <option value="@c.Value"
+                                            selected="@(c.Value == selectedCaseId)">
+                                        @c.Text
+                                    </option>
+                                }
+                            </select>
+                            <input type="hidden" name="CaseId" value="@Model.CaseId" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                Date Incurred <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" name="IncurredDate" class="form-control"
+                                   value="@Model.IncurredDate.ToString("yyyy-MM-dd")"
+                                   required />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Category</label>
+                            <select name="Category" class="form-select">
+                                <option value="">— Select Category —</option>
+                                @foreach (var cat in DisbursementFormViewModel.Categories)
+                                {
+                                    <option value="@cat"
+                                            selected="@(Model.Category == cat)">
+                                        @cat
+                                    </option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">
+                                Amount <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">MK</span>
+                                <input type="number" name="Amount" class="form-control"
+                                       value="@Model.Amount" step="0.01" min="0.01"
+                                       required />
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">
+                                Description <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" name="Description" class="form-control"
+                                   value="@Model.Description" required />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notes</label>
+                            <textarea name="Notes" class="form-control"
+                                      rows="3">@Model.Notes</textarea>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox"
+                                       name="IsBillable" value="true" id="isBillable"
+                                       @(Model.IsBillable ? "checked" : "") />
+                                <label class="form-check-label" for="isBillable">
+                                    Billable to Client
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="d-grid gap-2">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bx bx-save me-1"></i> Save Changes
+                </button>
+                <a asp-action="Index" asp-route-caseId="@Model.CaseId"
+                   class="btn btn-outline-secondary">Cancel</a>
+            </div>
+        </div>
+    </div>
+</form>

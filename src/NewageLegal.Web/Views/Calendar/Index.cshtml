@@ -1,0 +1,325 @@
+@{
+    ViewData["Title"] = "Calendar";
+}
+
+@section Styles {
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" />
+    <style>
+        .fc { font-family: inherit; }
+        .fc .fc-toolbar-title { font-size: 1.1rem; font-weight: 700; }
+        .fc .fc-button-primary {
+            background-color: #696cff;
+            border-color: #696cff;
+        }
+        .fc .fc-button-primary:hover,
+        .fc .fc-button-primary:not(:disabled).fc-button-active {
+            background-color: #5f61e6;
+            border-color: #5f61e6;
+        }
+        .fc .fc-daygrid-day.fc-day-today { background-color: rgba(105,108,255,.06); }
+        .fc .fc-event { cursor: pointer; border-radius: 4px; font-size: .8rem; }
+        .fc .fc-event.fc-event-readonly { opacity: .8; cursor: default; }
+        .calendar-legend span {
+            display: inline-block; width: 12px; height: 12px;
+            border-radius: 3px; margin-right: 4px;
+        }
+    </style>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Calendar</h4>
+        <p class="text-muted mb-0">Court dates, meetings, deadlines and task reminders</p>
+    </div>
+    <button class="btn btn-primary" id="btnNewEvent">
+        <i class="bx bx-plus me-1"></i> New Event
+    </button>
+</div>
+
+<!-- Legend -->
+<div class="card mb-4">
+    <div class="card-body py-2">
+        <div class="d-flex flex-wrap gap-4 align-items-center small">
+            <div class="d-flex align-items-center gap-1">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#dc3545"></span> Hearing
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#0d6efd"></span> Meeting
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#fd7e14"></span> Deadline
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#20c997"></span> Reminder
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#6f42c1"></span> Court Date
+            </div>
+            <div class="d-flex align-items-center gap-1">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#696cff"></span> Other
+            </div>
+            <div class="d-flex align-items-center gap-1 text-muted">
+                <span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:#fd7e14;opacity:.6"></span> Task Due (read-only)
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Calendar -->
+<div class="card">
+    <div class="card-body">
+        <div id="calendar"></div>
+    </div>
+</div>
+
+<!-- Event Modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content" id="eventModalContent">
+            <div class="modal-body text-center py-5">
+                <div class="spinner-border text-primary" role="status"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete confirm modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title">Delete Event</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body small">
+                Are you sure you want to delete <strong id="deleteEventTitle"></strong>?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm"
+                        data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm" id="btnConfirmDelete">
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+    <script>
+        let calendar;
+        let currentDeleteId = null;
+        const eventModal = new bootstrap.Modal(document.getElementById('eventModal'));
+        const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const calEl = document.getElementById('calendar');
+
+            calendar = new FullCalendar.Calendar(calEl, {
+                initialView: 'dayGridMonth',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay,listWeek'
+                },
+                height: 'auto',
+                editable: true,
+                selectable: true,
+                nowIndicator: true,
+
+                // Load events from our JSON endpoint
+                events: function (fetchInfo, successCallback, failureCallback) {
+                    fetch(`/Calendar/Events?start=${fetchInfo.startStr}&end=${fetchInfo.endStr}`)
+                        .then(r => r.json())
+                        .then(data => {
+                            const mapped = data.map(e => ({
+                                id: e.id,
+                                title: e.title,
+                                start: e.start,
+                                end: e.end,
+                                allDay: e.allDay,
+                                backgroundColor: e.color,
+                                borderColor: e.color,
+                                textColor: e.textColor,
+                                extendedProps: {
+                                    eventType: e.eventType,
+                                    description: e.description,
+                                    location: e.location,
+                                    caseNumber: e.caseNumber,
+                                    clientName: e.clientName,
+                                    isReadOnly: e.isReadOnly,
+                                    source: e.source
+                                },
+                                editable: !e.isReadOnly,
+                                classNames: e.isReadOnly ? ['fc-event-readonly'] : []
+                            }));
+                            successCallback(mapped);
+                        })
+                        .catch(failureCallback);
+                },
+
+                // Click empty date → open create modal
+                dateClick: function (info) {
+                    openCreateModal(info.dateStr);
+                },
+
+                // Click event → open edit (or show read-only info)
+                eventClick: function (info) {
+                    if (info.event.extendedProps.isReadOnly) {
+                        showReadOnlyInfo(info.event);
+                        return;
+                    }
+                    const id = info.event.id;
+                    openEditModal(id);
+                },
+
+                // Drag & drop
+                eventDrop: function (info) {
+                    updateEventDates(info.event, info.revert);
+                },
+
+                // Resize
+                eventResize: function (info) {
+                    updateEventDates(info.event, info.revert);
+                }
+            });
+
+            calendar.render();
+        });
+
+        // ── Open create modal ────────────────────────────────────────────────
+        function openCreateModal(startStr) {
+            document.getElementById('eventModalContent').innerHTML =
+                '<div class="modal-body text-center py-5"><div class="spinner-border text-primary"></div></div>';
+            eventModal.show();
+
+            fetch(`/Calendar/Create?start=${startStr}`)
+                .then(r => r.text())
+                .then(html => {
+                    document.getElementById('eventModalContent').innerHTML = html;
+                    bindModalForm('create');
+                });
+        }
+
+        // ── Open edit modal ──────────────────────────────────────────────────
+        function openEditModal(id) {
+            document.getElementById('eventModalContent').innerHTML =
+                '<div class="modal-body text-center py-5"><div class="spinner-border text-primary"></div></div>';
+            eventModal.show();
+
+            fetch(`/Calendar/Edit/${id}`)
+                .then(r => r.text())
+                .then(html => {
+                    document.getElementById('eventModalContent').innerHTML = html;
+                    bindModalForm('edit', id);
+                });
+        }
+
+        // ── Show read-only event info ────────────────────────────────────────
+        function showReadOnlyInfo(event) {
+            const props = event.extendedProps;
+            const source = props.source === 'task' ? 'Task Due Date' : 'Case Court Date';
+            document.getElementById('eventModalContent').innerHTML = `
+                <div class="modal-header">
+                    <h5 class="modal-title">${event.title}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-2"><em>Read-only — ${source}</em></p>
+                    ${props.description ? `<p>${props.description}</p>` : ''}
+                    ${props.caseNumber ? `<p class="small"><strong>Case:</strong> ${props.caseNumber}</p>` : ''}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>`;
+            eventModal.show();
+        }
+
+        // ── Bind form submit ─────────────────────────────────────────────────
+        function bindModalForm(mode, id) {
+            const form = document.getElementById('calendarEventForm');
+            if (!form) return;
+
+            // Delete button
+            const btnDelete = document.getElementById('btnDeleteEvent');
+            if (btnDelete) {
+                btnDelete.addEventListener('click', function () {
+                    currentDeleteId = id;
+                    document.getElementById('deleteEventTitle').textContent =
+                        form.querySelector('[name="Title"]').value;
+                    eventModal.hide();
+                    deleteModal.show();
+                });
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const formData = new FormData(form);
+                const url = mode === 'create' ? '/Calendar/Create' : `/Calendar/Edit/${id}`;
+
+                // Read token from inside the dynamically loaded form
+                const token = form.querySelector('[name="__RequestVerificationToken"]')?.value;
+                if (token) formData.set('__RequestVerificationToken', token);
+
+                fetch(url, { method: 'POST', body: formData })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.success) {
+                            eventModal.hide();
+                            calendar.refetchEvents();
+                        } else {
+                            alert('Error: ' + (data.errors?.join('\n') || 'Unknown error'));
+                        }
+                    })
+                    .catch(err => alert('Network error: ' + err));
+            });
+        }
+
+        // ── Confirm delete ───────────────────────────────────────────────────
+        document.getElementById('btnConfirmDelete').addEventListener('click', function () {
+            if (!currentDeleteId) return;
+
+            const token = document.querySelector('meta[name="csrf-token"]')?.content
+                || document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+
+            fetch(`/Calendar/Delete/${currentDeleteId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'RequestVerificationToken': token || ''
+                },
+                body: `__RequestVerificationToken=${encodeURIComponent(token || '')}`
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    deleteModal.hide();
+                    calendar.refetchEvents();
+                }
+            });
+        });
+
+        // ── New event button ─────────────────────────────────────────────────
+        document.getElementById('btnNewEvent').addEventListener('click', function () {
+            openCreateModal(new Date().toISOString().split('T')[0]);
+        });
+
+        // ── Drag/resize update ───────────────────────────────────────────────
+        function updateEventDates(event, revert) {
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            const params = new URLSearchParams({
+                id: event.id,
+                start: event.start.toISOString(),
+                end: event.end ? event.end.toISOString() : '',
+                allDay: event.allDay,
+                __RequestVerificationToken: token || ''
+            });
+
+            fetch('/Calendar/UpdateDates', { method: 'POST', body: params })
+                .then(r => r.json())
+                .then(data => { if (!data.success) revert(); })
+                .catch(() => revert());
+        }
+    </script>
+}

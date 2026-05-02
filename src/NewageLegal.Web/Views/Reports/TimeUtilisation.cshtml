@@ -1,0 +1,209 @@
+@model NewageLegal.Web.ViewModels.Reports.TimeUtilisationReportViewModel
+@{
+    ViewData["Title"] = "Time Utilisation";
+    var users = ViewBag.Users as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Time Utilisation</h4>
+        <p class="text-muted mb-0">
+            @Model.From.ToString("dd MMM yyyy") — @Model.To.ToString("dd MMM yyyy")
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="TimeUtilisation"
+           asp-route-period="@Model.Filter.Period"
+           asp-route-userId="@Model.Filter.UserId"
+           asp-route-export="print"
+           target="_blank" class="btn btn-outline-secondary btn-sm">
+            <i class="bx bx-printer me-1"></i> Print
+        </a>
+        <a asp-action="TimeUtilisation"
+           asp-route-period="@Model.Filter.Period"
+           asp-route-userId="@Model.Filter.UserId"
+           asp-route-export="excel"
+           class="btn btn-success btn-sm">
+            <i class="bx bx-spreadsheet me-1"></i> Excel
+        </a>
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Reports</a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label">Period</label>
+                <select name="period" class="form-select" id="periodSelect">
+                    <option value="thismonth" selected="@(Model.Filter.Period == "thismonth" || Model.Filter.Period == null)">This Month</option>
+                    <option value="lastmonth" selected="@(Model.Filter.Period == "lastmonth")">Last Month</option>
+                    <option value="thisyear" selected="@(Model.Filter.Period == "thisyear")">This Year</option>
+                    <option value="lastyear" selected="@(Model.Filter.Period == "lastyear")">Last Year</option>
+                    <option value="custom" selected="@(Model.Filter.Period == "custom")">Custom Range</option>
+                </select>
+            </div>
+            <div class="col-md-2" id="fromField"
+                 style="@(Model.Filter.Period != "custom" ? "display:none" : "")">
+                <label class="form-label">From</label>
+                <input type="date" name="from" class="form-control"
+                       value="@Model.From.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-2" id="toField"
+                 style="@(Model.Filter.Period != "custom" ? "display:none" : "")">
+                <label class="form-label">To</label>
+                <input type="date" name="to" class="form-control"
+                       value="@Model.To.ToString("yyyy-MM-dd")" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Staff</label>
+                <select name="userId" class="form-select">
+                    <option value="">All Staff</option>
+                    @foreach (var u in users)
+                    {
+                        <option value="@u.Value"
+                                selected="@(Model.Filter.UserId?.ToString() == u.Value)">
+                            @u.Text
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Run</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Summary Totals -->
+<div class="row g-4 mb-4">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold">
+                    @($"{Model.TotalMinutes / 60}h {Model.TotalMinutes % 60}m")
+                </div>
+                <div class="small text-muted">Total Hours</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold text-primary">
+                    @($"{Model.TotalBillableMinutes / 60}h {Model.TotalBillableMinutes % 60}m")
+                </div>
+                <div class="small text-muted">Billable (@Model.BillablePercentage%)</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold">
+                    MK @Model.TotalValue.ToString("N2")
+                </div>
+                <div class="small text-muted">Total Value</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body py-3">
+                <div class="fs-5 fw-bold">@Model.Rows.Count</div>
+                <div class="small text-muted">Staff Members</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Staff</th>
+                    <th>Job Title</th>
+                    <th class="text-center">Total</th>
+                    <th class="text-center">Billable</th>
+                    <th class="text-center">Non-Billable</th>
+                    <th class="text-center">Billable %</th>
+                    <th class="text-center">Approved</th>
+                    <th class="text-center">Pending</th>
+                    <th class="text-end">Value (MK)</th>
+                    <th class="text-center">Entries</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Rows.Any())
+                {
+                    <tr>
+                        <td colspan="10" class="text-center py-5 text-muted">
+                            No timesheet data for this period.
+                        </td>
+                    </tr>
+                }
+                @foreach (var r in Model.Rows)
+                {
+                    <tr>
+                        <td class="fw-medium small">
+                            <a asp-controller="Users" asp-action="Detail"
+                               asp-route-id="@r.UserId">@r.GrinderName</a>
+                        </td>
+                        <td class="small text-muted">@r.JobTitle</td>
+                        <td class="text-center small">@r.TotalHours</td>
+                        <td class="text-center small text-primary">@r.BillableHours</td>
+                        <td class="text-center small">
+                            @($"{r.NonBillableMinutes / 60}h {r.NonBillableMinutes % 60}m")
+                        </td>
+                        <td class="text-center small">
+                            <span class="badge bg-label-@(r.BillablePercentage >= 80 ? "success" : r.BillablePercentage >= 50 ? "warning" : "danger")">
+                                @r.BillablePercentage%
+                            </span>
+                        </td>
+                        <td class="text-center small text-success">
+                            @($"{r.ApprovedMinutes / 60}h {r.ApprovedMinutes % 60}m")
+                        </td>
+                        <td class="text-center small text-warning">
+                            @($"{r.PendingMinutes / 60}h {r.PendingMinutes % 60}m")
+                        </td>
+                        <td class="text-end small fw-medium">@r.TotalValue.ToString("N2")</td>
+                        <td class="text-center small">@r.EntryCount</td>
+                    </tr>
+                }
+            </tbody>
+            @if (Model.Rows.Any())
+            {
+                <tfoot class="table-light fw-bold">
+                    <tr>
+                        <td colspan="2">Total</td>
+                        <td class="text-center small">
+                            @($"{Model.TotalMinutes / 60}h {Model.TotalMinutes % 60}m")
+                        </td>
+                        <td class="text-center small text-primary">
+                            @($"{Model.TotalBillableMinutes / 60}h {Model.TotalBillableMinutes % 60}m")
+                        </td>
+                        <td class="text-center small">
+                            @($"{Model.TotalNonBillableMinutes / 60}h {Model.TotalNonBillableMinutes % 60}m")
+                        </td>
+                        <td class="text-center small">@Model.BillablePercentage%</td>
+                        <td colspan="2"></td>
+                        <td class="text-end small">@Model.TotalValue.ToString("N2")</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            }
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.getElementById('periodSelect').addEventListener('change', function () {
+            const isCustom = this.value === 'custom';
+            document.getElementById('fromField').style.display = isCustom ? '' : 'none';
+            document.getElementById('toField').style.display = isCustom ? '' : 'none';
+        });
+    </script>
+}

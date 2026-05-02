@@ -1,0 +1,452 @@
+@model NewageLegal.Web.ViewModels.Invoices.InvoiceDetailViewModel
+@using NewageLegal.Core.Models.Billing
+@{
+    ViewData["Title"] = Model.InvoiceNumber;
+    var statusColor = Model.Status switch
+    {
+        InvoiceStatus.Paid          => "success",
+        InvoiceStatus.Sent          => "primary",
+        InvoiceStatus.PartiallyPaid => "warning",
+        InvoiceStatus.Voided        => "secondary",
+        _                           => "info"
+    };
+
+    var timeLines = Model.Lines
+        .Where(l => l.LineType == InvoiceLineType.TimesheetBatch ||
+                    l.LineType == InvoiceLineType.FixedFee).ToList();
+    var serviceLines = Model.Lines
+        .Where(l => l.LineType == InvoiceLineType.Service).ToList();
+    var disbLines = Model.Lines
+        .Where(l => l.LineType == InvoiceLineType.Disbursement).ToList();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <h4 class="fw-bold mb-0">@Model.InvoiceNumber</h4>
+            <span class="badge bg-label-@statusColor">@Model.Status</span>
+            @if (Model.IsOverdue)
+            {
+                <span class="badge bg-danger">OVERDUE</span>
+            }
+        </div>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a asp-action="Index">Invoices</a></li>
+                <li class="breadcrumb-item active">@Model.InvoiceNumber</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="PrintView" asp-route-id="@Model.Id"
+           target="_blank" class="btn btn-outline-secondary">
+            <i class="bx bx-printer me-1"></i> Print
+        </a>
+        <a asp-action="DownloadPdf" asp-route-id="@Model.Id"
+           class="btn btn-outline-danger btn-sm">
+            <i class="bx bxs-file-pdf me-1"></i> Download PDF
+        </a>
+        @if (Model.Status == InvoiceStatus.Draft)
+        {
+            <form asp-action="MarkSent" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-primary">
+                    <i class="bx bx-send me-1"></i> Mark as Sent
+                </button>
+            </form>
+        }
+        @if (Model.Status != InvoiceStatus.Paid &&
+             Model.Status != InvoiceStatus.Voided)
+        {
+            <button class="btn btn-success"
+                    data-bs-toggle="modal" data-bs-target="#paymentModal">
+                <i class="bx bx-money me-1"></i> Record Payment
+            </button>
+        }
+        @if (User.IsInRole("SuperAdmin") || User.IsInRole("Partner"))
+        {
+            if (Model.Status != InvoiceStatus.Voided)
+            {
+                <button class="btn btn-outline-danger"
+                        data-bs-toggle="modal" data-bs-target="#voidModal">
+                    <i class="bx bx-x-circle me-1"></i> Void
+                </button>
+            }
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+
+    <!-- Left: invoice content -->
+    <div class="col-md-8">
+
+        <!-- Header info -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="small text-muted mb-1">Bill To</div>
+                        <div class="fw-bold">@Model.ClientName</div>
+                        @if (Model.ClientAddress != null)
+                        {
+                            <div class="small text-muted">@Model.ClientAddress</div>
+                        }
+                        @if (Model.ClientEmail != null)
+                        {
+                            <div class="small text-muted">@Model.ClientEmail</div>
+                        }
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small text-muted mb-1">Re: Matter</div>
+                        <div class="fw-bold">
+                            <a asp-controller="Cases" asp-action="Detail"
+                               asp-route-id="@Model.CaseId">@Model.CaseNumber</a>
+                        </div>
+                        <div class="small text-muted">@Model.CaseTitle</div>
+                        <div class="small mt-2">
+                            <span class="text-muted">Date:</span>
+                            <strong>@Model.InvoiceDate.ToString("dd MMMM yyyy")</strong>
+                        </div>
+                        @if (Model.DueDate.HasValue)
+                        {
+                            <div class="small">
+                                <span class="text-muted">Due:</span>
+                                <strong class="@(Model.IsOverdue ? "text-danger" : "")">
+                                    @Model.DueDate?.ToString("dd MMMM yyyy")
+                                </strong>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Professional Fees / Time Lines -->
+        @if (timeLines.Any())
+        {
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0 text-uppercase small fw-bold text-muted">
+                        Professional Fees
+                    </h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Description</th>
+                                <th class="text-end" style="width:80px">Hours</th>
+                                <th class="text-end" style="width:110px">Rate</th>
+                                <th class="text-end" style="width:120px">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in timeLines)
+                            {
+                                <tr>
+                                    <td class="small">@l.Description</td>
+                                    <td class="text-end small">
+                                        @if (l.LineType == InvoiceLineType.TimesheetBatch)
+                                        {
+                                            @:@l.Quantity.ToString("F2")h
+                                        }
+                                        else { <span>—</span> }
+                                    </td>
+                                    <td class="text-end small">
+                                        @if (l.LineType == InvoiceLineType.TimesheetBatch)
+                                        {
+                                            @:MK @l.UnitPrice.ToString("N2")
+                                        }
+                                        else { <span>—</span> }
+                                    </td>
+                                    <td class="text-end small fw-medium">
+                                        MK @l.LineTotal.ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <!-- Services -->
+        @if (serviceLines.Any())
+        {
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0 text-uppercase small fw-bold text-muted">Services</h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Description</th>
+                                <th class="text-end" style="width:60px">Qty</th>
+                                <th class="text-end" style="width:110px">Unit Price</th>
+                                <th class="text-end" style="width:120px">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in serviceLines)
+                            {
+                                <tr>
+                                    <td class="small">@l.Description</td>
+                                    <td class="text-end small">@l.Quantity</td>
+                                    <td class="text-end small">MK @l.UnitPrice.ToString("N2")</td>
+                                    <td class="text-end small fw-medium">
+                                        MK @l.LineTotal.ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        <!-- Disbursements -->
+        @if (disbLines.Any())
+        {
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0 text-uppercase small fw-bold text-muted">
+                        Disbursements
+                    </h6>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Description</th>
+                                <th class="text-end" style="width:120px">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in disbLines)
+                            {
+                                <tr>
+                                    <td class="small">@l.Description</td>
+                                    <td class="text-end small fw-medium">
+                                        MK @l.LineTotal.ToString("N2")
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+
+        @if (Model.Notes != null)
+        {
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Notes</h6></div>
+                <div class="card-body small">@Model.Notes</div>
+            </div>
+        }
+
+        @if (Model.Status == InvoiceStatus.Voided && Model.VoidReason != null)
+        {
+            <div class="alert alert-danger">
+                <i class="bx bx-x-circle me-2"></i>
+                <strong>Voided:</strong> @Model.VoidReason
+            </div>
+        }
+
+    </div>
+
+    <!-- Right: totals + payments -->
+    <div class="col-md-4">
+
+        <!-- Totals -->
+        <div class="card mb-4">
+            <div class="card-header"><h6 class="mb-0">Totals</h6></div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-6 text-muted">Sub Total</dt>
+                    <dd class="col-6 text-end fw-medium">MK @Model.SubTotal.ToString("N2")</dd>
+
+                    @if (Model.LevyEnabled && Model.LevyAmount > 0)
+                    {
+                        <dt class="col-6 text-muted">@Model.LevyLabel</dt>
+                        <dd class="col-6 text-end">MK @Model.LevyAmount.ToString("N2")</dd>
+                    }
+
+                    @if (Model.TaxRate > 0)
+                    {
+                        <dt class="col-6 text-muted">
+                            @Model.TaxLabel (@Model.TaxRate.ToString("G29")%)
+                        </dt>
+                        <dd class="col-6 text-end">MK @Model.TaxAmount.ToString("N2")</dd>
+                    }
+
+                    <dt class="col-6 fw-bold fs-6 pt-2 border-top">Total</dt>
+                    <dd class="col-6 text-end fw-bold text-primary fs-6 pt-2 border-top">
+                        MK @Model.TotalAmount.ToString("N2")
+                    </dd>
+
+                    @if (Model.AmountPaid > 0)
+                    {
+                        <dt class="col-6 text-muted mt-2">Amount Paid</dt>
+                        <dd class="col-6 text-end text-success mt-2">
+                            (MK @Model.AmountPaid.ToString("N2"))
+                        </dd>
+                        <dt class="col-6 fw-bold @(Model.BalanceDue > 0 ? "text-danger" : "text-success")">
+                            Balance Due
+                        </dt>
+                        <dd class="col-6 text-end fw-bold @(Model.BalanceDue > 0 ? "text-danger" : "text-success")">
+                            MK @Model.BalanceDue.ToString("N2")
+                        </dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        <!-- Payment History -->
+        @if (Model.Payments.Any())
+        {
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Payments</h6></div>
+                <div class="list-group list-group-flush">
+                    @foreach (var p in Model.Payments)
+                    {
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between">
+                                <span class="small fw-medium">
+                                    MK @p.Amount.ToString("N2")
+                                </span>
+                                <span class="small text-muted">
+                                    @p.PaymentDate.ToString("dd MMM yyyy")
+                                </span>
+                            </div>
+                            <div class="small text-muted">
+                                @p.PaymentMethod
+                                @if (p.Reference != null)
+                                {
+                                    <span>· @p.Reference</span>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+
+        <!-- Metadata -->
+        <div class="card">
+            <div class="card-body small text-muted">
+                <div>Created @Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</div>
+                @if (Model.SentAt.HasValue)
+                {
+                    <div>Sent @Model.SentAt?.ToString("dd MMM yyyy HH:mm")</div>
+                }
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="RecordPayment" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="InvoiceId" value="@Model.Id" />
+                <div class="modal-header">
+                    <h5 class="modal-title">Record Payment</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info small mb-3">
+                        Balance Due: <strong>MK @Model.BalanceDue.ToString("N2")</strong>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">
+                                Payment Date <span class="text-danger">*</span>
+                            </label>
+                            <input type="date" name="PaymentDate" class="form-control"
+                                   value="@DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd")"
+                                   required />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">
+                                Amount <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text">MK</span>
+                                <input type="number" name="Amount" class="form-control"
+                                       step="0.01" min="0.01"
+                                       max="@Model.BalanceDue" required />
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Method</label>
+                            <select name="PaymentMethod" class="form-select">
+                                <option value="0">Bank Transfer</option>
+                                <option value="1">Cash</option>
+                                <option value="2">Cheque</option>
+                                <option value="3">Card</option>
+                                <option value="4">Mobile Money</option>
+                                <option value="5">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Reference</label>
+                            <input type="text" name="Reference" class="form-control"
+                                   placeholder="Transaction ID / Cheque #" />
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label">Notes</label>
+                            <textarea name="Notes" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success">
+                        <i class="bx bx-save me-1"></i> Record Payment
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Void Modal -->
+@if (User.IsInRole("SuperAdmin") || User.IsInRole("Partner"))
+{
+    <div class="modal fade" id="voidModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form asp-action="Void" asp-route-id="@Model.Id" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header">
+                        <h5 class="modal-title text-danger">Void Invoice</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning small">
+                            Voiding this invoice will release all timesheet entries and
+                            disbursements back to unbilled status.
+                        </div>
+                        <label class="form-label">
+                            Reason <span class="text-danger">*</span>
+                        </label>
+                        <textarea name="reason" class="form-control" rows="3" required
+                                  placeholder="Reason for voiding this invoice..."></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary"
+                                data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger">Void Invoice</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

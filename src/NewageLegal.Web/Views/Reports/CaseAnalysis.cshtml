@@ -1,0 +1,201 @@
+@model NewageLegal.Web.ViewModels.Reports.CaseAnalysisReportViewModel
+@{
+    ViewData["Title"] = "Case Analysis";
+    var cases = ViewBag.Cases as List<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> ?? new();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h4 class="fw-bold mb-1">Case Analysis</h4>
+        @if (Model.CaseId != Guid.Empty)
+        {
+            <p class="text-muted mb-0">@Model.CaseNumber — @Model.ClientName</p>
+        }
+    </div>
+    @if (Model.CaseId != Guid.Empty)
+    {
+        <div class="d-flex gap-2">
+            <a asp-action="CaseAnalysis" asp-route-caseId="@Model.CaseId"
+               asp-route-export="print" target="_blank"
+               class="btn btn-outline-secondary btn-sm">
+                <i class="bx bx-printer me-1"></i> Print
+            </a>
+            <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Reports</a>
+        </div>
+    }
+    else
+    {
+        <a asp-action="Index" class="btn btn-outline-secondary btn-sm">← Reports</a>
+    }
+</div>
+
+<!-- Case selector -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label class="form-label">Select Case</label>
+                <select name="caseId" class="form-select" required>
+                    <option value="">— Select a case to analyse —</option>
+                    @foreach (var c in cases)
+                    {
+                        <option value="@c.Value"
+                                selected="@(Model.CaseId.ToString() == c.Value)">
+                            @c.Text
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Analyse</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.CaseId != Guid.Empty)
+{
+    <!-- Summary -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body py-3">
+                    <div class="fs-5 fw-bold">@Model.TotalHours</div>
+                    <div class="small text-muted">Total Hours</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body py-3">
+                    <div class="fs-5 fw-bold text-primary">
+                        @($"{Model.TotalBillableMinutes / 60}h {Model.TotalBillableMinutes % 60}m")
+                    </div>
+                    <div class="small text-muted">Billable Hours</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body py-3">
+                    <div class="fs-5 fw-bold">MK @Model.TotalValue.ToString("N2")</div>
+                    <div class="small text-muted">Total Value</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body py-3">
+                    <div class="fs-5 fw-bold">@Model.Grinders.Count</div>
+                    <div class="small text-muted">Grinders</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- By Grinder -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header"><h6 class="mb-0">Time by Grinder</h6></div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Grinder</th>
+                                <th class="text-center">Hours</th>
+                                <th class="text-center">Share</th>
+                                <th class="text-end">Value (MK)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var g in Model.Grinders)
+                            {
+                                <tr>
+                                    <td class="small fw-medium">@g.GrinderName</td>
+                                    <td class="text-center small">@g.TotalHours</td>
+                                    <td class="text-center small">
+                                        <div class="progress" style="height:6px">
+                                            <div class="progress-bar"
+                                                 style="width:@g.ShareOfHours%"></div>
+                                        </div>
+                                        <small class="text-muted">@g.ShareOfHours%</small>
+                                    </td>
+                                    <td class="text-end small">@g.TotalValue.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- By Activity -->
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-header"><h6 class="mb-0">Time by Activity</h6></div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Activity</th>
+                                <th class="text-center">Hours</th>
+                                <th class="text-center">Share</th>
+                                <th class="text-end">Value (MK)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.Activities)
+                            {
+                                <tr>
+                                    <td class="small">@a.ActivityName</td>
+                                    <td class="text-center small">@a.TotalHours</td>
+                                    <td class="text-center small">
+                                        <div class="progress" style="height:6px">
+                                            <div class="progress-bar bg-success"
+                                                 style="width:@a.ShareOfHours%"></div>
+                                        </div>
+                                        <small class="text-muted">@a.ShareOfHours%</small>
+                                    </td>
+                                    <td class="text-end small">@a.TotalValue.ToString("N2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grinder Detail -->
+    @foreach (var g in Model.Grinders)
+    {
+        <div class="card mt-4">
+            <div class="card-header d-flex justify-content-between">
+                <h6 class="mb-0">@g.GrinderName — Activity Breakdown</h6>
+                <span class="small text-muted">@g.TotalHours · MK @g.TotalValue.ToString("N2")</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Activity</th>
+                            <th class="text-center">Hours</th>
+                            <th class="text-end">Value (MK)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var ab in g.ActivityBreakdown)
+                        {
+                            <tr>
+                                <td class="small">@ab.ActivityName</td>
+                                <td class="text-center small">@ab.Hours</td>
+                                <td class="text-end small">@ab.Value.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}

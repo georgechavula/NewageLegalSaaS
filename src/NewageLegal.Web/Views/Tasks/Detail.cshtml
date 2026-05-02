@@ -1,0 +1,286 @@
+@model NewageLegal.Web.ViewModels.Tasks.TaskDetailViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <div class="d-flex align-items-center gap-2 mb-1 flex-wrap">
+            <h4 class="mb-0 fw-bold">@Model.Title</h4>
+            <span class="badge"
+                  style="background-color:@(Model.StatusColor)22;color:@Model.StatusColor">
+                @Model.Status
+            </span>
+            @if (Model.IsOverdue)
+            {
+                <span class="badge bg-label-danger">Overdue</span>
+            }
+        </div>
+        <nav aria-label="breadcrumb" class="mt-1">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a asp-action="Index">Tasks</a></li>
+                @if (Model.CaseId.HasValue)
+                {
+                    <li class="breadcrumb-item">
+                        <a asp-controller="Cases" asp-action="Detail"
+                           asp-route-id="@Model.CaseId">@Model.CaseNumber</a>
+                    </li>
+                }
+                <li class="breadcrumb-item active">@Model.Title</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">
+            <i class="bx bx-edit me-1"></i> Edit
+        </a>
+        <form asp-action="Delete" asp-route-id="@Model.Id"
+              asp-route-caseId="@Model.CaseId" method="post"
+              onsubmit="return confirm('Delete this task?')">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger">
+                <i class="bx bx-trash me-1"></i> Delete
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+
+    <!-- Left column -->
+    <div class="col-md-4">
+
+        <!-- Task Info -->
+        <div class="card mb-4">
+            <div class="card-header"><h6 class="mb-0">Details</h6></div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-5 text-muted">Scope</dt>
+                    <dd class="col-7">
+                        <span class="badge bg-label-@(Model.Scope == "CaseTask" ? "primary" : "secondary")">
+                            @(Model.Scope == "CaseTask" ? "Case Task" : "Admin Task")
+                        </span>
+                    </dd>
+
+                    @if (Model.CaseId.HasValue)
+                    {
+                        <dt class="col-5 text-muted">Case</dt>
+                        <dd class="col-7">
+                            <a asp-controller="Cases" asp-action="Detail"
+                               asp-route-id="@Model.CaseId">@Model.CaseNumber</a>
+                        </dd>
+                    }
+
+                    <dt class="col-5 text-muted">Priority</dt>
+                    <dd class="col-7">
+                        <span class="badge"
+                              style="background-color:@(Model.PriorityColor)22;color:@Model.PriorityColor">
+                            @Model.Priority
+                        </span>
+                    </dd>
+
+                    @if (Model.DueDate.HasValue)
+                    {
+                        <dt class="col-5 text-muted">Due Date</dt>
+                        <dd class="col-7 @(Model.IsOverdue ? "text-danger fw-medium" : "")">
+                            @Model.DueDate?.ToString("dd MMM yyyy HH:mm")
+                        </dd>
+                    }
+
+                    @if (Model.EstimatedMinutes.HasValue)
+                    {
+                        <dt class="col-5 text-muted">Estimated</dt>
+                        <dd class="col-7">
+                            @($"{Model.EstimatedMinutes / 60}h {Model.EstimatedMinutes % 60}m")
+                        </dd>
+                    }
+
+                    @if (Model.ActualMinutes.HasValue)
+                    {
+                        <dt class="col-5 text-muted">Actual</dt>
+                        <dd class="col-7">
+                            @($"{Model.ActualMinutes / 60}h {Model.ActualMinutes % 60}m")
+                        </dd>
+                    }
+
+                    @if (Model.ParentTaskId.HasValue)
+                    {
+                        <dt class="col-5 text-muted">Parent</dt>
+                        <dd class="col-7">
+                            <a asp-action="Detail" asp-route-id="@Model.ParentTaskId">
+                                @Model.ParentTaskTitle
+                            </a>
+                        </dd>
+                    }
+
+                    <dt class="col-5 text-muted">Created By</dt>
+                    <dd class="col-7">@Model.CreatedBy</dd>
+
+                    <dt class="col-5 text-muted">Created</dt>
+                    <dd class="col-7">@Model.CreatedAt.ToString("dd MMM yyyy")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <!-- Quick Status Update -->
+        <div class="card mb-4">
+            <div class="card-header"><h6 class="mb-0">Move To</h6></div>
+            <div class="card-body d-grid gap-2">
+                @foreach (var s in Model.AvailableStatuses.Where(s => s.Name != Model.Status))
+                {
+                    <form asp-action="UpdateStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <input type="hidden" name="statusId" value="@s.Id" />
+                        <input type="hidden" name="returnUrl" value="/Tasks/Detail/@Model.Id" />
+                        <button type="submit" class="btn btn-sm w-100"
+                                style="background-color:@(s.ColorHex)22;color:@s.ColorHex;border-color:@(s.ColorHex)44">
+                            @s.Name
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+
+        <!-- Assignees -->
+        <div class="card mb-4">
+            <div class="card-header"><h6 class="mb-0">Assignees (@Model.Assignees.Count)</h6></div>
+            @if (Model.Assignees.Any())
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var a in Model.Assignees)
+                    {
+                        <div class="list-group-item d-flex align-items-center gap-3">
+                            <div class="avatar avatar-sm">
+                                <span class="avatar-initial rounded-circle bg-label-primary">
+                                    @a.Initials
+                                </span>
+                            </div>
+                            <span class="small">@a.FullName</span>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="card-body text-center text-muted py-3 small">
+                    No assignees.
+                </div>
+            }
+        </div>
+
+    </div>
+
+    <!-- Right column -->
+    <div class="col-md-8">
+
+        @if (Model.Description != null)
+        {
+            <div class="card mb-4">
+                <div class="card-header"><h6 class="mb-0">Description</h6></div>
+                <div class="card-body">
+                    <p class="mb-0">@Model.Description</p>
+                </div>
+            </div>
+        }
+
+        <!-- Sub Tasks -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">Sub Tasks (@Model.SubTasks.Count)</h6>
+                <a asp-action="Create" asp-route-parentTaskId="@Model.Id"
+                   class="btn btn-sm btn-outline-primary">
+                    <i class="bx bx-plus me-1"></i> Add Sub Task
+                </a>
+            </div>
+            @if (Model.SubTasks.Any())
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var sub in Model.SubTasks)
+                    {
+                        <a asp-action="Detail" asp-route-id="@sub.Id"
+                           class="list-group-item list-group-item-action d-flex
+                                  justify-content-between align-items-center">
+                            <div class="d-flex align-items-center gap-2">
+                                <i class="bx @(sub.IsCompleted ? "bx-check-circle text-success" : "bx-circle text-muted")"></i>
+                                <span class="small @(sub.IsCompleted ? "text-decoration-line-through text-muted" : "")">
+                                    @sub.Title
+                                </span>
+                            </div>
+                            <span class="badge"
+                                  style="background-color:@(sub.StatusColor)22;color:@sub.StatusColor">
+                                @sub.Status
+                            </span>
+                        </a>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="card-body text-center text-muted py-3 small">No sub tasks.</div>
+            }
+        </div>
+
+        <!-- Comments -->
+        <div class="card">
+            <div class="card-header">
+                <h6 class="mb-0">Comments (@Model.Comments.Count)</h6>
+            </div>
+
+            @if (Model.Comments.Any())
+            {
+                <div class="list-group list-group-flush">
+                    @foreach (var comment in Model.Comments)
+                    {
+                        <div class="list-group-item">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="d-flex gap-3">
+                                    <div class="avatar avatar-sm flex-shrink-0">
+                                        <span class="avatar-initial rounded-circle bg-label-secondary">
+                                            @comment.AuthorInitials
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <div class="fw-medium small">@comment.AuthorName</div>
+                                        <div class="text-muted small mb-1">
+                                            @comment.CreatedAt.ToString("dd MMM yyyy HH:mm")
+                                        </div>
+                                        <p class="mb-0 small">@comment.Comment</p>
+                                    </div>
+                                </div>
+                                @if (comment.CanDelete)
+                                {
+                                    <form asp-action="DeleteComment" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@comment.Id" />
+                                        <input type="hidden" name="taskId" value="@Model.Id" />
+                                        <button type="submit"
+                                                class="btn btn-sm btn-icon btn-outline-danger">
+                                            <i class="icon-base bx bx-trash"></i>
+                                        </button>
+                                    </form>
+                                }
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+
+            <!-- Add Comment -->
+            <div class="card-footer">
+                <form asp-action="AddComment" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="taskId" value="@Model.Id" />
+                    <div class="d-flex gap-3">
+                        <textarea name="comment" class="form-control form-control-sm"
+                                  rows="2" placeholder="Add a comment..."></textarea>
+                        <button type="submit" class="btn btn-primary btn-sm align-self-end">
+                            Post
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>

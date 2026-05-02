@@ -1,0 +1,109 @@
+@inject NewageLegal.Core.Abstractions.ITenantContext TenantCtx
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<NewageLegal.Core.Models.Identity.ApplicationUser> SignInManager
+@inject UserManager<NewageLegal.Core.Models.Identity.ApplicationUser> UserManager
+
+@{
+    var user = await UserManager.GetUserAsync(User);
+    var displayName = user != null
+        ? (!string.IsNullOrEmpty(user.FirstName)
+            ? $"{user.FirstName} {user.LastName}".Trim()
+            : user.Email)
+        : User.Identity?.Name ?? "User";
+
+    var initials = user?.FirstName?.Length > 0
+        ? $"{user.FirstName[0]}{(user.LastName?.Length > 0 ? user.LastName[0].ToString() : "")}".ToUpper()
+        : "U";
+
+    var orgLabel = TenantCtx.IsResolved ? TenantCtx.OrgType.ToString() : "";
+}
+
+<nav class="layout-navbar container-xxl navbar navbar-expand-xl navbar-detached align-items-center bg-navbar-theme"
+     id="layout-navbar">
+        <!-- Mobile: sidebar toggle -->
+        <div class="layout-menu-toggle navbar-nav align-items-xl-center me-3 me-xl-0 d-xl-none">
+            <a class="nav-item nav-link px-0 me-xl-4" href="javascript:void(0)">
+                <i class="icon-base bx bx-menu bx-sm"></i>
+            </a>
+        </div>
+
+        <div class="navbar-nav-right d-flex align-items-center w-100" id="navbar-collapse">
+
+            <!-- Spacer -->
+            <div class="navbar-nav align-items-center me-auto"></div>
+
+            <ul class="navbar-nav flex-row align-items-center">
+
+                <!-- Trial badge (compact) -->
+                @if (TenantCtx.IsResolved && TenantCtx.IsInTrial && TenantCtx.TrialDaysRemaining > 0)
+                {
+                    <li class="nav-item me-2 d-none d-md-flex">
+                        <span class="badge @(TenantCtx.TrialDaysRemaining <= 3 ? "bg-danger" : "bg-label-primary") rounded-pill px-3 py-2">
+                            <i class="icon-base bx bx-time-five me-1"></i>
+                            Trial: @TenantCtx.TrialDaysRemaining @(TenantCtx.TrialDaysRemaining == 1 ? "day" : "days") left
+                        </span>
+                    </li>
+                }
+
+                <!-- User dropdown -->
+                <li class="nav-item navbar-dropdown dropdown-user dropdown">
+                    <a class="nav-link dropdown-toggle hide-arrow p-0" href="javascript:void(0);"
+                       data-bs-toggle="dropdown">
+                        <div class="avatar avatar-online">
+                            <span class="avatar-initial rounded-circle bg-label-primary">
+                                @initials
+                            </span>
+                        </div>
+                    </a>
+
+                    <ul class="dropdown-menu dropdown-menu-end mt-3 py-2">
+                        <li>
+                            <a class="dropdown-item pb-2 mb-1" href="#">
+                                <div class="d-flex align-items-center">
+                                    <div class="avatar me-3">
+                                        <span class="avatar-initial rounded-circle bg-label-primary">
+                                            @initials
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span class="fw-semibold d-block lh-1">@displayName</span>
+                                        <small class="text-muted">@orgLabel</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </li>
+
+                        <li><div class="dropdown-divider my-1"></div></li>
+
+                        <li>
+                            <a class="dropdown-item" asp-controller="Account" asp-action="Profile">
+                                <i class="icon-base bx bx-user me-3"></i>
+                                <span>My Profile</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a class="dropdown-item" asp-controller="Settings" asp-action="Index">
+                                <i class="icon-base bx bx-cog me-3"></i>
+                                <span>Settings</span>
+                            </a>
+                        </li>
+
+                        <li><div class="dropdown-divider my-1"></div></li>
+
+                        <li>
+                            <form asp-controller="Account" asp-action="Logout"
+                                  method="post" id="navLogoutForm">
+                                @Html.AntiForgeryToken()
+                                <a class="dropdown-item text-danger" href="javascript:void(0);"
+                                   onclick="document.getElementById('navLogoutForm').submit();">
+                                    <i class="icon-base bx bx-power-off me-3"></i>
+                                    <span>Sign Out</span>
+                                </a>
+                            </form>
+                        </li>
+                    </ul>
+                </li>
+
+            </ul>
+        </div>
+</nav>
